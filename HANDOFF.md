@@ -1,0 +1,59 @@
+# HANDOFF — Passation entre assistants IA
+
+Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude, Codex, Gemini, Copilot…).
+
+## Checklist de prise en main
+1. Lire [CLAUDE.md](./CLAUDE.md), [ARCHITECTURE.md](./ARCHITECTURE.md) et [P5JS_BEST_PRACTICES.md](./P5JS_BEST_PRACTICES.md).
+2. Lire [1-specification.md](./1-specification.md) : tâche `[CURRENT]` et décisions D1 à D7.
+3. Ne jamais modifier `README.md`, qui est écrit par l'étudiant.
+4. Code de référence du prof : `../reference-prof/` (clone en lecture seule, ne rien y modifier).
+5. En fin de tâche : `npm run verify -- --tache N`, puis une entrée ci-dessous et un commit local.
+
+## État actuel
+- Stack : JavaScript ES6 + p5.js 1.7.0 (`libraries/p5.min.js`), sans bundler, chargé par `<script>`.
+- Node ne sert qu'aux outils de développement : `tools/serve.mjs` et `tools/verify.mjs` (playwright-core + Edge).
+- Rendu prévu : mardi 1er décembre 2026. Étudiant en monôme, sous Windows 11.
+
+---
+
+## Journal de passation
+
+### Passation #1 — 2026-11-26
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Travail effectué :
+  - Lecture du dépôt du prof (fichiers IA, ARCHITECTURE, P5JS_BEST_PRACTICES, HANDOFF, `common/vehicle.js`, obstacles, exemples 1 à 8) et du PDF du cours.
+  - Tableau de correspondance comportement → code du prof (annexe de `1-specification.md`).
+  - Rédaction de `1-specification.md` (13 tâches) et des décisions D1 à D7, validées par l'étudiant.
+- Fichiers créés / modifiés : `1-specification.md`, `PROMPT_REPRISE.md`.
+- Décisions prises : D1 à D7 (voir la spec). Ambiguïtés algorithmiques tranchées selon la logique du prof et du cours.
+- Prochaines étapes : tâche 1.
+- Points d'attention / bugs connus : aucun code écrit à ce stade.
+
+### Passation #2 — 2026-11-28
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Travail effectué : tâche 1.
+  - Squelette `index.html`, `style.css`, `sketch.js` (un `Vehicle` du prof en wander, touche D).
+  - `vehicle.js` copié de `common/vehicle.js`, avec 4 modifications commentées `MODIF` :
+    - D1 : `flee` et `evade` inversent la vitesse désirée ;
+    - T : `pursue` reçoit `T` et dessine le point prédit ;
+    - D3 : `avoid` utilise `avoidRadius` ;
+    - garde sur `Obstacle` dans `applyBehaviors`.
+  - Fichiers IA, docs, `README.md` vide, `NOTES_POUR_README.md`.
+  - Outil de test `npm run verify` et serveur `npm run serve`.
+- Fichiers créés / modifiés :
+  - code : `index.html`, `style.css`, `sketch.js`, `vehicle.js`, `libraries/p5.min.js` ;
+  - instructions IA : `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.github/copilot-instructions.md` ;
+  - docs : `ARCHITECTURE.md`, `P5JS_BEST_PRACTICES.md`, `HANDOFF.md`, `NOTES_POUR_README.md`, `README.md` (vide), `1-specification.md` ;
+  - outils : `package.json`, `.gitignore`, `tools/serve.mjs`, `tools/verify.mjs`, `tools/scenarios.mjs` ;
+  - traces : `traces/tache-01/normal.png`, `traces/tache-01/debug.png`.
+- Décisions prises :
+  - `flee` réutilise `seek` vers le point symétrique de la cible (pos + (pos − cible)). On obtient la vitesse désirée inversée sans dupliquer la formule de Reynolds.
+  - `predictPosition(v, T)` est factorisée et partagée par `pursue` et `evade`.
+  - On utilise `playwright-core` (pas de téléchargement de navigateur) avec le Edge installé.
+- Résultats des tests :
+  - `npm run verify -- --tache 1` passe : 6/6 `node --check`, scénario tâche 1 (dont le test numérique de D1), 0 erreur console ou 404 ;
+  - 60 FPS en headless.
+- Prochaines étapes : tâche 2 (guide en `arrive`, boucle de jeu minimale, panneau de réglages, HUD).
+- Points d'attention / bugs connus :
+  - Retard de 2 jours sur le planning : la tâche 1 était prévue le 26/11.
+  - Le cercle cyan de 150 px affiché en debug vient de `drawDetectionCircle()` du prof (exemple 1-Seek). Il faudra le masquer ou l'utiliser selon l'entité.

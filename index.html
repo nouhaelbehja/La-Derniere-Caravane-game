@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>La Dernière Caravane</title>
+    <!-- Icône vide : évite une requête /favicon.ico en 404 -->
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" type="text/css" href="style.css" />
+
+    <!-- Ordre de chargement (ARCHITECTURE.md) :
+         p5 -> classe mère Vehicle -> sous-classes -> sketch.js -->
+    <script src="libraries/p5.min.js"></script>
+    <script src="vehicle.js"></script>
+    <script src="sketch.js"></script>
+  </head>
+  <body>
+    <!-- p5.js crée lui-même le canvas -->
+  </body>
+</html>

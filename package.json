@@ -1,0 +1,13 @@
+{
+  "name": "la-derniere-caravane",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Jeu p5.js de steering behaviors. Node sert UNIQUEMENT aux outils de développement (tests) : le jeu n'a aucune dépendance Node.",
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "verify": "node tools/verify.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

@@ -30,6 +30,19 @@ class Hud {
     }
     pop();
 
+    if (game.etat === Game.ETATS.LOST) {
+      push();
+      fill(0, 0, 0, 150);
+      rect(0, 0, width, height);
+      fill(255);
+      textAlign(CENTER, CENTER);
+      textSize(32);
+      text("Défaite", width / 2, height / 2 - 20);
+      textSize(16);
+      text(game.raisonDefaite + " — R pour recommencer", width / 2, height / 2 + 20);
+      pop();
+    }
+
     if (game.etat === Game.ETATS.PAUSED) {
       push();
       fill(0, 0, 0, 110);

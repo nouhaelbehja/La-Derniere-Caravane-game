@@ -35,6 +35,24 @@ class Game {
     this.chargerEtape(1, false);
   }
 
+  // Volée d'oiseaux : regroupée au-dessus de l'oasis cachée de l'étape
+  creerOiseaux() {
+    this.oiseaux = [];
+    this.ajusterOiseaux();
+  }
+
+  // Ajuste le nombre d'oiseaux au slider (ajout près de l'oasis ou retrait)
+  ajusterOiseaux() {
+    const n = this.stage.numero === 0 ? 0 : this.s.nbOiseaux; // pas d'oiseaux dans le bac à sable
+    const o = this.stage.oasisCachee();
+    const cx = o ? o.pos.x : width / 2;
+    const cy = o ? o.pos.y : height / 3;
+    while (this.oiseaux.length < n) {
+      this.oiseaux.push(new Bird(constrain(cx + random(-150, 150), 30, width - 30), constrain(cy + random(-120, 120), 30, height - 30)));
+    }
+    if (this.oiseaux.length > n) this.oiseaux.length = n;
+  }
+
   // Charge une étape. garderCaravane = false : nouvelle caravane au départ.
   chargerEtape(numero, garderCaravane = true) {
     this.stage = new Stage(numero);
@@ -67,6 +85,7 @@ class Game {
       }
     }
     this.majVoisins();
+    this.creerOiseaux();
   }
 
   // Touche B : bac à sable (étape 0, vide) où l'on peint des rochers
@@ -119,6 +138,8 @@ class Game {
 
   update() {
     if (this.etat !== Game.ETATS.PLAYING) return;
+    // Pas de temps réel (s), borné pour qu'un onglet en arrière-plan ne vide pas l'eau
+    const dt = Math.min(deltaTime, 50) / 1000;
 
     // Réglages du panneau appliqués au guide.
     // La formation peut le ralentir (V en virage serré).
@@ -146,7 +167,20 @@ class Game {
       const avant = c.chocs;
       c.verifierChocs(this.stage.rochers);
       this.chocs += c.chocs - avant;
+      // Un choc blesse le dromadaire : 1 point d'eau pour le soigner
+      this.eau -= c.chocs - avant;
     }
+
+    // Volée d'oiseaux au-dessus de l'oasis cachée
+    this.ajusterOiseaux();
+    const cibleOiseaux = this.stage.oasisCachee();
+    for (const b of this.oiseaux) {
+      b.applyBehaviors(this.oiseaux, cibleOiseaux ? cibleOiseaux.pos : null, g, this.s);
+      b.update();
+      b.edges();
+    }
+
+    this.gererEau(dt);
 
     // Dromadaires distancés : à plus de 150 px de leur cible de formation
     // (point derrière, précédent ou place du V). Risque visible du troupeau N
@@ -155,8 +189,54 @@ class Game {
     for (const c of this.suiveurs) if (c.ecart2 > 150 * 150) this.distances++;
   }
 
+  // Eau : consommation, outres, oasis, défaite
+  gererEau(dt) {
+    if (this.stage.numero === 0) return; // pas de soif dans le bac à sable
+    const g = this.guide;
+    const mode = this.formation.mode;
+
+    // Consommation en % par seconde : une base + un coût par dromadaire,
+    // multipliée par la formation (V × 1.3). Avec 12 dromadaires en N :
+    // 0.35 + 0.045 × 12 ≈ 0.9 %/s, soit environ 110 s sans boire.
+    const conso = (0.35 + 0.045 * this.suiveurs.length) * Formation.FACTEUR_EAU[mode];
+    this.eau -= conso * dt;
+
+    // Outres : le guide les ramasse à 22 px, un dromadaire à 32 px en
+    // troupeau N (il s'étale et couvre une large zone), à 16 px sinon.
+    const rayonCamel = mode === "N" ? 32 : 16;
+    const outres = this.stage.outres;
+    for (let i = outres.length - 1; i >= 0; i--) {
+      if (this.estProche(g, outres[i], 22) || this.suiveurs.some((c) => this.estProche(c, outres[i], rayonCamel))) {
+        outres.splice(i, 1);
+        this.eau += WaterSkin.GAIN;
+      }
+    }
+
+    // Oasis : le guide la découvre en y entrant ; elle remplit l'eau une fois
+    for (const o of this.stage.oasis) {
+      if (!o.utilisee && this.estProche(g, o, o.r)) {
+        o.decouverte = true;
+        o.utilisee = true;
+        this.eau = 100;
+      }
+    }
+
+    this.eau = constrain(this.eau, 0, 100);
+    if (this.eau <= 0) {
+      this.etat = Game.ETATS.LOST;
+      this.raisonDefaite = "La caravane n'a plus d'eau.";
+    }
+  }
+
+  // Vrai si a est à moins de d pixels de b (distance au carré)
+  estProche(a, b, d) {
+    const dx = a.pos.x - b.pos.x;
+    const dy = a.pos.y - b.pos.y;
+    return dx * dx + dy * dy < d * d;
+  }
+
   show() {
-    this.stage.show();
+    this.stage.show(this.guide);
     if (Vehicle.debug) {
       // Cible de la souris : petite croix
       push();
@@ -169,5 +249,6 @@ class Game {
     this.formation.show(this.s, this.guide, this.suiveurs);
     for (const c of this.camels) c.show(this.s);
     this.guide.show();
+    for (const b of this.oiseaux) b.show();
   }
 }

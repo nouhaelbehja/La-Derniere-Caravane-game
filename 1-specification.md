@@ -182,7 +182,7 @@ rangées de rochers avec un passage étroit.
 
 ---
 
-## Tâche 6 — Eau, oasis cachées, volée d'oiseaux [CURRENT]
+## Tâche 6 — Eau, oasis cachées, volée d'oiseaux [DONE]
 
 **Objectif.** Ressource eau et lecture de la nature.
 
@@ -209,7 +209,7 @@ rangées de rochers avec un passage étroit.
 
 ---
 
-## Tâche 7 — Chacals, dromadaires égarés, torche [TODO]
+## Tâche 7 — Chacals, dromadaires égarés, torche [CURRENT]
 
 **Objectif.** Menace et défense.
 

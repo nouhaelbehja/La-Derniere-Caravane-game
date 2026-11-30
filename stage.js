@@ -17,6 +17,8 @@ class Stage {
     this.numero = numero;
     this.titre = Stage.TITRES[numero];
     this.rochers = [];
+    this.oasis = []; // oasis cachées (la volée d'oiseaux tourne au-dessus)
+    this.outres = []; // outres d'eau à ramasser
 
     const w = width;
     const h = height;
@@ -24,14 +26,32 @@ class Stage {
       this.ajouterRochers([
         [0.42, 0.22, 30], [0.5, 0.78, 34], [0.66, 0.3, 26], [0.78, 0.68, 32], [0.9, 0.2, 24],
       ], w, h);
+      this.oasis.push(new Oasis(0.62 * w, 0.84 * h));
+      this.ajouterOutres([[0.3, 0.3], [0.32, 0.7], [0.55, 0.5], [0.7, 0.55], [0.85, 0.42]], w, h);
     } else if (numero === 2) {
       this.construireGorge(0.45 * w, 0.65 * w, h / 2, w, h);
       this.ajouterRochers([[0.25, 0.25, 28], [0.25, 0.78, 26], [0.82, 0.3, 30], [0.85, 0.75, 26]], w, h);
+      this.oasis.push(new Oasis(0.9 * w, 0.14 * h));
+      this.ajouterOutres([[0.3, 0.5], [0.38, 0.2], [0.38, 0.82], [0.75, 0.5], [0.72, 0.85]], w, h);
     } else if (numero === 3) {
       this.ajouterRochers([
         [0.35, 0.3, 28], [0.4, 0.72, 32], [0.58, 0.45, 26], [0.7, 0.18, 30], [0.72, 0.8, 28],
       ], w, h);
+      this.oasis.push(new Oasis(0.5 * w, 0.12 * h));
+      // Oasis d'arrivée, toujours visible, au bout du voyage
+      this.oasisFinale = new Oasis(0.93 * w, 0.5 * h, true);
+      this.ajouterOutres([[0.25, 0.5], [0.48, 0.55], [0.62, 0.7], [0.8, 0.35]], w, h);
     }
+  }
+
+  ajouterOutres(liste, w, h) {
+    for (const [fx, fy] of liste) this.outres.push(new WaterSkin(fx * w, fy * h));
+  }
+
+  // Première oasis cachée pas encore découverte : la cible des oiseaux
+  oasisCachee() {
+    for (const o of this.oasis) if (!o.decouverte) return o;
+    return null;
   }
 
   ajouterRochers(liste, w, h) {
@@ -55,7 +75,10 @@ class Stage {
     }
   }
 
-  show() {
+  show(guide) {
+    for (const o of this.oasis) o.show(guide);
+    if (this.oasisFinale) this.oasisFinale.show(guide);
+    for (const o of this.outres) o.show();
     for (const r of this.rochers) r.show();
   }
 }

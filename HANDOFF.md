@@ -137,3 +137,22 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
   - trace : `traces/tache-05/ratés/tache5-*.png`.
 - Résultats des tests : `npm run verify -- --tache 5` passe. Tâches 1 à 5 OK, 59.9 FPS en headless.
 - Prochaines étapes : tâche 6 (eau, oasis cachées, oiseaux).
+
+### Passation #7 — 2026-11-30
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Travail effectué : tâche 6.
+  - Eau : consommation (0.35 + 0.045 × dromadaires) %/s × facteur de formation (V × 1.3). Un choc contre un rocher coûte 1 point d'eau. Défaite à 0.
+  - `Oasis` (cachée, visible à moins de 170 px, remplit l'eau une fois) et `WaterSkin` (+12). Rayon de ramassage : guide 22 px ; dromadaires 32 px en N, 16 px sinon.
+  - `Bird` : flock du prof (align 1.5, cohesion 1, separation 2, boundaries 10), puis :
+    - flee du guide (80 px, poids 3), prioritaire ;
+    - sinon seek « élastique » vers l'oasis (poids 0.3 → 1.5 selon la distance).
+  - Sliders : nombre d'oiseaux, perception.
+- Fichiers créés / modifiés :
+  - nouveaux : `oasis.js`, `waterSkin.js`, `bird.js` ;
+  - modifiés : `stage.js`, `game.js`, `sketch.js`, `hud.js`, `index.html`, `tools/scenarios.mjs`.
+- Ratés :
+  1. Avec un seek de poids fixe 0.3, l'alignement du flock l'emportait et la volée dérivait à 437 px de l'oasis. Correction : poids élastique.
+  2. Le seek ramenait des oiseaux vers le guide posté sur l'oasis. Correction : flee du guide prioritaire.
+  - Traces : `traces/tache-06/ratés/`.
+- Résultats des tests : `npm run verify -- --tache 6` passe. Tâches 1 à 6 OK, 60.2 FPS en headless.
+- Prochaines étapes : tâche 7 (chacals, dromadaires égarés, torche).

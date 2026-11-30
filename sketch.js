@@ -20,6 +20,9 @@ const settings = {
   distFile: 20,
   // Obstacles (tâche 5)
   poidsAvoid: 3,
+  // Oiseaux (tâche 6)
+  nbOiseaux: 40,
+  perceptionOiseaux: 50,
 };
 
 // Sliders du panneau : min / max / pas de la spécification
@@ -36,6 +39,8 @@ const DEFINITIONS_SLIDERS = [
   { groupe: "Troupeau", cle: "poidsEvade", libelle: "Poids evade du guide", min: 0, max: 5, pas: 0.1 },
   { groupe: "Formations (N, L, V)", cle: "distFile", libelle: "Distance dans la file", min: 10, max: 60, pas: 2 },
   { groupe: "Obstacles", cle: "poidsAvoid", libelle: "Poids avoid", min: 0, max: 10, pas: 0.5 },
+  { groupe: "Oiseaux", cle: "nbOiseaux", libelle: "Nombre d'oiseaux", min: 10, max: 100, pas: 5 },
+  { groupe: "Oiseaux", cle: "perceptionOiseaux", libelle: "Perception des oiseaux", min: 20, max: 120, pas: 5 },
 ];
 
 let couleurSable; // pré-calculée dans setup() (P5JS_BEST_PRACTICES 2.5)
@@ -130,6 +135,16 @@ window.__game = {
   },
   get rochers() {
     return game.stage.rochers.map((r) => ({ x: r.pos.x, y: r.pos.y, r: r.r }));
+  },
+  get eau() {
+    return game.eau;
+  },
+  get oiseaux() {
+    return game.oiseaux.map((b) => ({ x: b.pos.x, y: b.pos.y }));
+  },
+  get oasisCachee() {
+    const o = game.stage.oasisCachee();
+    return o ? { x: o.pos.x, y: o.pos.y, r: o.r } : null;
   },
   get chocs() {
     return game.chocs;

@@ -291,6 +291,78 @@ export const scenarios = [
       await glisser(page, d.x, d.y, 0.58 * w, d.y, 4000);
     },
   },
+  {
+    tache: 6,
+    nom: "Eau, oasis cachée, outres et volée d'oiseaux",
+    async run(page, { attendre, verifier }) {
+      verifier((await g(page, () => window.__game.etape)) === 1, "la partie démarre à l'étape 1");
+
+      // La volée se regroupe au-dessus de l'oasis cachée (10 s)
+      await attendre(10000);
+      const r = await g(page, () => ({ o: window.__game.oasisCachee, b: window.__game.oiseaux }));
+      const cx = r.b.reduce((a, p) => a + p.x, 0) / r.b.length;
+      const cy = r.b.reduce((a, p) => a + p.y, 0) / r.b.length;
+      const d = Math.hypot(cx - r.o.x, cy - r.o.y);
+      verifier(d < 200, `centre de la volée à ${d.toFixed(0)} px de l'oasis cachée (max 200)`);
+
+      // L'eau baisse sans oasis, de façon monotone
+      const e = [];
+      for (let i = 0; i < 4; i++) {
+        e.push(await g(page, () => window.__game.eau));
+        await attendre(700);
+      }
+      verifier(e[0] > e[1] && e[1] > e[2] && e[2] > e[3], `l'eau doit baisser : ${e.map((x) => x.toFixed(2)).join(" > ")}`);
+
+      // Outre posée sous le guide : l'eau remonte de 12
+      const avant = await g(page, () => {
+        game.eau = 50;
+        game.stage.outres.push(new WaterSkin(game.guide.pos.x, game.guide.pos.y));
+        return game.eau;
+      });
+      await attendre(200);
+      const apresOutre = await g(page, () => window.__game.eau);
+      verifier(apresOutre > avant + 10, `une outre doit rendre de l'eau (${avant.toFixed(1)} -> ${apresOutre.toFixed(1)})`);
+
+      // Le guide entre dans l'oasis (téléportation de test) : eau pleine, oasis découverte
+      await g(page, () => {
+        game.eau = 40;
+        const o = game.stage.oasisCachee();
+        game.guide.pos.set(o.pos.x, o.pos.y);
+        game.setCible(o.pos.x, o.pos.y);
+      });
+      await attendre(300);
+      const apres = await g(page, () => ({ eau: window.__game.eau, cachee: window.__game.oasisCachee }));
+      verifier(apres.eau > 95, `l'oasis doit remplir l'eau (eau ${apres.eau.toFixed(1)})`);
+      verifier(apres.cachee === null, "l'oasis doit être marquée comme découverte");
+
+      // Le guide au milieu de la volée : plus aucun oiseau à moins de 40 px
+      await page.reload();
+      await page.waitForFunction(() => window.__game && window.__game.frameCount > 5);
+      await attendre(4000);
+      await g(page, () => {
+        const b = game.oiseaux;
+        const cx = b.reduce((a, o) => a + o.pos.x, 0) / b.length;
+        const cy = b.reduce((a, o) => a + o.pos.y, 0) / b.length;
+        game.guide.pos.set(cx, cy);
+        game.setCible(cx, cy);
+      });
+      await attendre(1500);
+      const proches = await g(page, () => {
+        const gd = window.__game.guide;
+        return window.__game.oiseaux.filter((o) => Math.hypot(o.x - gd.x, o.y - gd.y) < 40).length;
+      });
+      verifier(proches === 0, `aucun oiseau ne doit rester à moins de 40 px du guide (${proches})`);
+    },
+    async capture(page) {
+      await page.waitForTimeout(6000);
+      await g(page, () => {
+        const o = game.stage.oasisCachee();
+        game.guide.pos.set(o.pos.x - 200, o.pos.y - 60);
+        game.setCible(o.pos.x - 200, o.pos.y - 60);
+      });
+      await page.waitForTimeout(800);
+    },
+  },
 ];
 
 // Passe le jeu en mode debug (pour la capture « debug.png »)

@@ -58,6 +58,20 @@ class Decor {
       for (let i = 0; i < 5; i++) this.ossements(g, random(w * 0.2, w), random(h));
       for (let i = 0; i < 9; i++) this.fissure(g, random(w), random(h));
     }
+
+    // Lumière (soleil en haut à gauche) et vignette sombre sur les bords :
+    // donne de la profondeur à la vue 3/4. Calculé une seule fois.
+    const ctx = g.drawingContext;
+    const lumiere = ctx.createLinearGradient(0, 0, w, h);
+    lumiere.addColorStop(0, "rgba(255, 245, 210, 0.18)");
+    lumiere.addColorStop(1, "rgba(90, 50, 20, 0.12)");
+    ctx.fillStyle = lumiere;
+    ctx.fillRect(0, 0, w, h);
+    const vignette = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
+    vignette.addColorStop(0, "rgba(40, 20, 5, 0)");
+    vignette.addColorStop(1, "rgba(40, 20, 5, 0.38)");
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, w, h);
   }
 
   buisson(g, x, y) {
@@ -71,19 +85,21 @@ class Decor {
   }
 
   cactus(g, x, y) {
-    // Ombre, puis cactus vu de dessus : un corps rond et deux bras
+    // Vue 3/4 : ombre allongée au sol, tronc vertical et deux bras levés
     g.noStroke();
-    g.fill(60, 35, 15, 55);
-    g.ellipse(x + 4, y + 6, 34, 22);
+    g.fill(60, 35, 15, 60);
+    g.ellipse(x + 16, y + 2, 40, 12);
     g.stroke(CONTOUR);
     g.strokeWeight(2.5);
     g.fill("#4f9a4a");
-    g.ellipse(x - 12, y, 14, 10);
-    g.ellipse(x + 12, y - 2, 14, 10);
-    g.circle(x, y, 22);
+    g.rect(x - 7, y - 40, 14, 42, 7); // tronc
+    g.rect(x - 19, y - 28, 8, 16, 4); // bras gauche
+    g.rect(x - 15, y - 18, 10, 6, 3);
+    g.rect(x + 11, y - 34, 8, 18, 4); // bras droit
+    g.rect(x + 5, y - 22, 10, 6, 3);
     g.noStroke();
     g.fill("#6fbf5f");
-    g.circle(x - 3, y - 3, 8);
+    g.rect(x - 4, y - 36, 4, 32, 2); // reflet
   }
 
   ossements(g, x, y) {

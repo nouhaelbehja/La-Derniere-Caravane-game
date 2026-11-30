@@ -116,7 +116,7 @@ class Jackal extends Vehicle {
   // La nuit, seuls les yeux brillent dans le noir (dessinés par-dessus l'obscurité)
   showYeux() {
     push();
-    translate(this.pos.x, this.pos.y);
+    translate(this.pos.x, this.pos.y - 7); // corps à 7 px du sol (vue 3/4)
     rotate(this.cap);
     noStroke();
     fill(255, 230, 90);
@@ -126,17 +126,25 @@ class Jackal extends Vehicle {
   }
 
   show() {
+    const h = 7;
+    const marche = this.vel.magSq() > 0.05 ? frameCount * 0.45 : 0;
     push();
     translate(this.pos.x, this.pos.y);
-    ombrePortee(28, 14);
+    ombrePortee(24, 10, 5, 2);
+    pattes([[-6, -3], [-6, 3], [6, -3], [6, 3]], this.cap, h, "#7a6240", 2.5, marche);
+    translate(0, -h);
     rotate(this.cap);
     // Queue touffue
     traitContoure(-8, 0, -19, 2, 4, "#8a7048");
-    // Corps fin gris-jaune
+    // Corps fin gris-jaune, dos plus sombre
     contour(2.2);
     fill("#b39a68");
     ellipse(0, 0, 24, 11);
+    noStroke();
+    fill("#8f7a50");
+    ellipse(-2, 0, 18, 4);
     // Tête et oreilles pointues
+    contour(2.2);
     fill("#a08455");
     ellipse(12, 0, 11, 9);
     triangle(10, -3, 13, -10, 16, -3);
@@ -154,7 +162,7 @@ class Jackal extends Vehicle {
       fill(120, 0, 0);
       textSize(10);
       textAlign(CENTER, BOTTOM);
-      text(this.etat, this.pos.x, this.pos.y - 12);
+      text(this.etat, this.pos.x, this.pos.y - 18);
       if (this.etat === "HUNT" && this.cible) {
         stroke(200, 0, 0, 150);
         line(this.pos.x, this.pos.y, this.cible.pos.x, this.cible.pos.y);

@@ -14,6 +14,11 @@ class Game {
   // sauterMenu : vrai pour l'outil de test (paramètre ?test dans l'URL)
   static LARGEUR_SORTIE = 70; // largeur de la zone de sortie (bord droit)
 
+  // Tri par profondeur (fonction nommée, réutilisée : pas de fonction anonyme par frame)
+  static parProfondeur(a, b) {
+    return a.pos.y - b.pos.y;
+  }
+
   constructor(settings, police, sauterMenu = false) {
     this.s = settings;
     this.police = police;
@@ -77,6 +82,7 @@ class Game {
     this.lumieres = [];
     this.scoreFinal = null;
     this.textes = []; // textes flottants (FloatingText)
+    this.poussieres = []; // poussière soulevée par les pas (Dust)
 
     this.formation.setMode("N");
     this.chargerEtape(1, false);
@@ -210,6 +216,37 @@ class Game {
   // Touches N, L, V
   changerFormation(mode) {
     this.formation.setMode(mode);
+    if (mode === "L") this.ordonnerFile();
+  }
+
+  // Ordre de la file L : de proche en proche à partir du guide (le plus proche
+  // du guide, puis le plus proche de celui-ci, etc.), les faibles en queue.
+  // Avant, l'ordre du tableau faisait se croiser la file en passant de N à L.
+  // C'est une règle de choix de cible : le mouvement reste arrive(précédent, d).
+  ordonnerFile() {
+    const ordre = [];
+    let tete = this.guide.pos;
+    const prendre = (liste) => {
+      while (liste.length > 0) {
+        let k = 0;
+        let record = Infinity;
+        for (let i = 0; i < liste.length; i++) {
+          const dx = liste[i].pos.x - tete.x;
+          const dy = liste[i].pos.y - tete.y;
+          if (dx * dx + dy * dy < record) {
+            record = dx * dx + dy * dy;
+            k = i;
+          }
+        }
+        const c = liste.splice(k, 1)[0];
+        ordre.push(c);
+        tete = c.pos;
+      }
+    };
+    prendre(this.camels.filter((c) => !c.egare && !c.faible));
+    prendre(this.camels.filter((c) => !c.egare && c.faible));
+    this.camels = [...ordre, ...this.camels.filter((c) => c.egare)];
+    this.majVoisins();
   }
 
   togglePause() {
@@ -297,7 +334,10 @@ class Game {
         troupeauChange = true;
       }
     }
-    if (troupeauChange) this.majVoisins();
+    if (troupeauChange) {
+      this.majVoisins();
+      if (this.formation.mode === "L") this.ordonnerFile(); // un égaré revenu reprend sa place
+    }
     if (this.camels.length === 0 && this.stage.numero !== 0) {
       this.etat = Game.ETATS.LOST;
       this.raisonDefaite = "Tous les dromadaires sont perdus.";
@@ -317,7 +357,10 @@ class Game {
         }
       }
     }
-    if (troupeauChange) this.majVoisins();
+    if (troupeauChange) {
+      this.majVoisins();
+      if (this.formation.mode === "L") this.ordonnerFile(); // un égaré revenu reprend sa place
+    }
 
     // Ancienne piste : marchands (follow) et gerboises (wander / flee)
     const st = this.stage;
@@ -351,6 +394,9 @@ class Game {
 
     this.gererEau(dt);
     this.animerTextes();
+    // Tempête à moins de 250 px du guide : pastille d'alerte dans le HUD
+    const tp = this.stage.tempete;
+    this.tempeteProche = !!tp && this.estProche(tp, this.guide, tp.r + 250);
     if (this.stage.numero !== 0) this.temps += dt;
     this.gererSortie();
 
@@ -439,6 +485,19 @@ class Game {
       t.update();
     }
     this.textes = this.textes.filter((t) => !t.fini);
+
+    // Poussière : un petit nuage toutes les 8 frames sous chaque dromadaire qui
+    // marche vite (au plus 60 nuages à la fois, pour la performance)
+    if (frameCount % 8 === 0) {
+      for (const c of this.camels) {
+        if (this.poussieres.length < 60 && c.vel.magSq() > 4) this.poussieres.push(new Dust(c.pos.x - c.vel.x * 3, c.pos.y));
+      }
+    }
+    for (const d of this.poussieres) {
+      d.applyBehaviors();
+      d.update();
+    }
+    this.poussieres = this.poussieres.filter((d) => !d.fini);
   }
 
   animerArrivee() {
@@ -472,11 +531,7 @@ class Game {
       pop();
     }
     this.formation.show(this.s, this.guide, this.suiveurs);
-    if (this.stage.tempete) this.stage.tempete.show();
-    for (const m of this.stage.marchands) m.show();
-    for (const j of this.stage.gerboises) j.show();
-    for (const c of this.camels) c.show(this.s);
-    for (const j of this.chacals) j.show();
+    for (const d of this.poussieres) d.show();
     if (this.torcheActive) {
       // Halo de la torche : lumière chaude autour du guide
       push();
@@ -485,8 +540,27 @@ class Game {
       circle(this.guide.pos.x, this.guide.pos.y, this.s.rayonTorche * 2);
       pop();
     }
-    this.guide.show();
+    this.guide.torche = this.torcheActive; // flamme au bout du bâton
+
+    // Vue 3/4 : tout ce qui a une hauteur est trié par profondeur (pos.y) :
+    // un objet plus bas à l'écran est plus près et passe devant.
+    // Le tableau est réutilisé d'une frame à l'autre.
+    const scene = this.scene || (this.scene = []);
+    scene.length = 0;
+    const st = this.stage;
+    for (const r of st.rochers) scene.push(r);
+    for (const o of st.outres) scene.push(o);
+    for (const m of st.marchands) scene.push(m);
+    for (const j of st.gerboises) scene.push(j);
+    for (const c of this.camels) scene.push(c);
+    for (const j of this.chacals) scene.push(j);
+    scene.push(this.guide);
+    scene.sort(Game.parProfondeur);
+    for (const o of scene) o.show(this.s);
+
     this.dessinerAmbiance();
+    // La tempête est dessinée après l'obscurité : visible même la nuit
+    if (this.stage.tempete) this.stage.tempete.show();
     const nuit = this.stage.ambiance === "nuit";
     for (const b of this.oiseaux) b.show(nuit);
     // L'oasis finale brille dans la nuit : on la redessine par-dessus l'obscurité

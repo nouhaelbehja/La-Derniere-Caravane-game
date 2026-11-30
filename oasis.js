@@ -35,36 +35,45 @@ class Oasis extends Vehicle {
     }
     push();
     translate(this.pos.x, this.pos.y);
-    // Herbe autour de l'eau
+    // Herbe autour de l'eau, berge plus sombre (épaisseur)
     contour(3);
+    fill("#5a9a3c");
+    ellipse(0, 4, this.r * 2.5, this.r * 2);
     fill("#7cbf4f");
     ellipse(0, 0, this.r * 2.5, this.r * 2);
-    // Eau (plus pâle une fois utilisée), reflets blancs qui ondulent
-    fill(this.utilisee ? "#9cc9dc" : "#3fa7e0");
+    // Eau creusée : bord sombre en haut, reflets qui ondulent
+    fill(this.utilisee ? "#7fb3c9" : "#2f8fcf");
     ellipse(0, 0, this.r * 1.6, this.r * 1.15);
+    noStroke();
+    fill(this.utilisee ? "#9cc9dc" : "#4fb3f0");
+    ellipse(0, 3, this.r * 1.5, this.r * 0.95);
     noFill();
     stroke(255, 255, 255, 170);
     strokeWeight(2);
     const o = Math.sin(frameCount * 0.05) * 3;
-    arc(-this.r * 0.2 + o, -this.r * 0.1, this.r * 0.6, 8, PI + 0.4, TWO_PI - 0.4);
-    arc(this.r * 0.25 - o, this.r * 0.2, this.r * 0.5, 8, PI + 0.4, TWO_PI - 0.4);
-    // Trois palmiers vus de dessus : ombre, palmes contourées, cœur brun
+    arc(-this.r * 0.2 + o, -this.r * 0.05, this.r * 0.6, 8, PI + 0.4, TWO_PI - 0.4);
+    arc(this.r * 0.25 - o, this.r * 0.25, this.r * 0.5, 8, PI + 0.4, TWO_PI - 0.4);
+    // Palmiers en vue 3/4 : ombre de la couronne au sol, tronc qui monte,
+    // couronne de palmes en haut, qui se balance un peu au vent
+    const hauteur = 34;
     for (const [px, py] of [[-this.r * 0.95, -this.r * 0.55], [this.r * 0.85, -this.r * 0.65], [this.r * 0.25, this.r * 0.8]]) {
       noStroke();
       fill(60, 35, 15, 55);
-      circle(px + 6, py + 7, 30);
+      ellipse(px + 16, py + 4, 34, 16);
+      const vent = Math.sin(frameCount * 0.03 + px) * 2;
+      traitContoure(px, py, px + 3 + vent, py - hauteur, 4, "#8b5a2b");
       contour(2);
       fill("#2f8f3a");
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * TWO_PI;
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * TWO_PI;
         push();
-        translate(px + Math.cos(a) * 8, py + Math.sin(a) * 8);
+        translate(px + 3 + vent + Math.cos(a) * 9, py - hauteur + Math.sin(a) * 6);
         rotate(a);
-        ellipse(0, 0, 18, 7);
+        ellipse(0, 0, 22, 8);
         pop();
       }
-      fill("#8b5a2b");
-      circle(px, py, 8);
+      fill("#5c3b1c");
+      circle(px + 3 + vent, py - hauteur, 7);
     }
     pop();
   }

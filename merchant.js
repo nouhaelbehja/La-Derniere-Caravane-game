@@ -34,9 +34,14 @@ class Merchant extends Vehicle {
   }
 
   show() {
+    const marche = this.vel.magSq() > 0.05 ? frameCount * 0.3 : 0;
     push();
     translate(this.pos.x, this.pos.y);
-    ombrePortee(34, 16);
+    ombrePortee(32, 12, 6, 2);
+    pattes([[-19, -3], [-19, 3], [-11, -3], [-11, 3]], this.cap, 7, "#6e6862", 2, marche);
+    pattes([[0, -3], [0, 3]], this.cap, 10, "#3a2a20", 2.5, marche);
+    push();
+    translate(0, -7);
     rotate(this.cap);
     // Âne gris avec ses sacoches, derrière le marchand
     contour(2);
@@ -45,13 +50,17 @@ class Merchant extends Vehicle {
     fill("#c0392b");
     rect(-19, -7, 7, 4, 1);
     rect(-19, 3, 7, 4, 1);
+    pop();
+    translate(0, -10);
+    rotate(this.cap);
     // Marchand : robe blanche, turban orange
+    contour(2);
     fill("#f4efe2");
     ellipse(0, 0, 16, 14);
     fill("#e8902a");
     circle(2, 0, 8);
     pop();
     // Bulle jaune « ! » : il a de l'eau à partager
-    if (!this.aDonne) bulle(this.pos.x, this.pos.y - 18, "!", "#ffd23f");
+    if (!this.aDonne) bulle(this.pos.x, this.pos.y - 30, "!", "#ffd23f");
   }
 }

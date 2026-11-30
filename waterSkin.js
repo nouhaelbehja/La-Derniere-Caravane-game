@@ -13,11 +13,16 @@ class WaterSkin extends Vehicle {
   show() {
     push();
     translate(this.pos.x, this.pos.y);
-    ombrePortee(18, 9, 2, 5);
-    // Outre en cuir contourée
+    ombrePortee(18, 8, 4, 2);
+    translate(0, -4);
+    // Outre en cuir contourée, côté ombré
     contour(2);
     fill("#a0662d");
     ellipse(0, 0, 18, 12);
+    noStroke();
+    fill("#7a4a1e");
+    arc(0, 0, 15, 9, 0.2, PI - 0.2, OPEN);
+    contour(2);
     fill("#7a4a1e");
     rect(7, -3, 6, 6, 2); // goulot
     // Goutte bleue qui flotte au-dessus pour signaler l'eau
@@ -25,9 +30,9 @@ class WaterSkin extends Vehicle {
     fill("#4fb3f0");
     contour(1.5);
     beginShape();
-    vertex(0, -20 + b);
-    bezierVertex(5, -14 + b, 5, -10 + b, 0, -10 + b);
-    bezierVertex(-5, -10 + b, -5, -14 + b, 0, -20 + b);
+    vertex(0, -22 + b);
+    bezierVertex(5, -16 + b, 5, -12 + b, 0, -12 + b);
+    bezierVertex(-5, -12 + b, -5, -16 + b, 0, -22 + b);
     endShape(CLOSE);
     pop();
   }

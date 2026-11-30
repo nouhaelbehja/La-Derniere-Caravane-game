@@ -112,7 +112,7 @@ class Stage {
     if (this.piste) this.piste.show();
     for (const o of this.oasis) o.show(guide);
     if (this.oasisFinale) this.oasisFinale.show(guide);
-    for (const o of this.outres) o.show();
-    for (const r of this.rochers) r.show();
+    // Rochers et outres ont une hauteur : ils sont dessinés par Game, triés
+    // par profondeur avec les personnages (vue 3/4)
   }
 }

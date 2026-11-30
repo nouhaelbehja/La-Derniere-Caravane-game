@@ -36,25 +36,43 @@ class Guide extends Vehicle {
   }
 
   show() {
+    const h = 12; // hauteur du corps au-dessus du sol (vue 3/4)
+    const marche = this.vel.magSq() > 0.05 ? frameCount * 0.3 : 0;
     push();
     translate(this.pos.x, this.pos.y);
-    ombrePortee(30, 22);
+    ombrePortee(26, 14, 6, 2);
+    pattes([[0, -4], [0, 4]], this.cap, h, "#3a2a20", 3, marche);
+    translate(0, -h);
     rotate(this.cap);
-    // Bâton de marche, tenu devant à droite
+    // Bâton de marche (et flamme de la torche quand elle est allumée)
     traitContoure(2, 10, 22, 10, 3, "#8b5a2b");
-    // Cape bleu indigo (vue de dessus) : couleur froide, bien distincte du sable
+    if (this.torche) {
+      noStroke();
+      fill(255, 140, 30, 200);
+      circle(23, 10, 12 + Math.sin(frameCount * 0.5) * 2);
+      fill(255, 230, 120);
+      circle(23, 10, 6);
+    }
+    // Cape bleu indigo, avec un dégradé d'ombre pour le volume
     contour(2.5);
     fill("#3a3fa8");
     ellipse(-2, 0, 26, 24);
+    noStroke();
+    fill("#2b2f80");
+    arc(-2, 0, 26, 24, HALF_PI, PI + HALF_PI, OPEN);
     // Écharpe rouge sur les épaules
+    contour(2);
     fill("#d94a3a");
     arc(-2, 0, 26, 24, -0.9, 0.9, CHORD);
-    // Tête : turban blanc avec un pan orange
+    // Tête : turban blanc avec un pan orange et un reflet
+    contour(2.5);
     fill("#f5efe0");
     circle(4, 0, 15);
     noStroke();
     fill("#f0a030");
     circle(7, -3, 5);
+    fill(255, 255, 255, 180);
+    circle(1, -3, 4);
     pop();
 
     if (Vehicle.debug) {

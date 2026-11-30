@@ -425,3 +425,18 @@ ombres portées. C'est un style de genre, pas la copie d'un jeu précis.
 
 **Critères de test.** Sol pré-rendu à la taille du canvas ; volée à moins de 260 px de la sortie 9 s après
 l'oasis ; marchand +15 une seule fois ; textes animés qui apparaissent puis disparaissent ; pire cas toujours ≥ 30 FPS.
+
+## Tâche 15 — Vue 3/4 (fausse 3D), file L réactive, tempête visible [DONE]
+
+Ajoutée le 2026-11-30 sur retour de l'étudiant. Les algorithmes du cours sont inchangés ; seuls des réglages et le dessin changent.
+
+- **Vue 3/4.** Une vraie 3D (WEBGL) obligerait à réécrire tout le rendu et la conversion souris → monde la veille du rendu : risque trop grand.
+  - Chaque personnage a ses pieds à `pos` (utilisée par toutes les forces) et son corps dessiné plus haut, avec des pattes (`pattes()` dans `dessin.js`).
+  - Rochers extrudés, palmiers et cactus debout, oiseaux en altitude avec leur ombre au sol.
+  - Tri par profondeur (`pos.y`), lumière et vignette pré-rendues dans le sol, poussière des pas (`Dust extends Vehicle`).
+- **File L.**
+  - Réglage inspiré du Snake du prof (anneaux plus réactifs que la tête) : vitesse × 1.2, force 0.6, freinage sur 3 × distFile. Même `arrive(précédent, d)`.
+  - Ordre de la file de proche en proche à partir du guide, faibles en queue.
+- **Tempête.** Colonne de sable dessinée après l'obscurité de la nuit, zone dangereuse au sol en pointillés, pastille « Tempête proche : passe en V ».
+
+**Critères de test.** Premier de la file = dromadaire le plus proche du guide. Pendant 5 s de marche, plus grand écart entre deux voisins de file < distFile + 25. Pire cas toujours ≥ 30 FPS.

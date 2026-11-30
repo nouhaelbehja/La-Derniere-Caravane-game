@@ -806,6 +806,64 @@ export const scenarios = [
       await page.waitForTimeout(400);
     },
   },
+  {
+    tache: 15,
+    nom: "File L serrée et rapide pendant la marche, ordre de proche en proche, vue 3/4 triée par profondeur",
+    async run(page, { attendre, verifier }) {
+      await bacASable(page);
+      const s = await g(page, () => window.__game.settings);
+      const d = await g(page, () => window.__game.depart);
+      await page.mouse.move(d.x, d.y);
+      await attendre(2500); // le troupeau N se forme
+
+      // 1) Passage en L : le premier de la file est le dromadaire (non faible) le plus proche du guide
+      await page.keyboard.press("l");
+      const ordre = await g(page, () => {
+        const gp = game.guide.pos;
+        const forts = game.suiveurs.filter((c) => !c.faible);
+        const dist = (c) => Math.hypot(c.pos.x - gp.x, c.pos.y - gp.y);
+        return { premier: dist(game.suiveurs[0]), minimum: Math.min(...forts.map(dist)) };
+      });
+      verifier(Math.abs(ordre.premier - ordre.minimum) < 1e-6, `le premier de la file doit être le plus proche du guide (${ordre.premier.toFixed(1)} vs ${ordre.minimum.toFixed(1)})`);
+
+      // 2) Le guide marche 5 s : la file doit rester serrée PENDANT la marche
+      await attendre(1500);
+      let pire = 0;
+      const etapes = 50;
+      for (let i = 1; i <= etapes; i++) {
+        await page.mouse.move(d.x + (1050 - d.x) * (i / etapes), d.y);
+        await attendre(100);
+        if (i > 15) {
+          const e = await g(page, () => {
+            let m = 0;
+            let prec = game.guide.pos;
+            for (const c of game.suiveurs) {
+              m = Math.max(m, Math.hypot(c.pos.x - prec.x, c.pos.y - prec.y));
+              prec = c.pos;
+            }
+            return m;
+          });
+          pire = Math.max(pire, e);
+        }
+      }
+      verifier(pire < s.distFile + 25, `file en marche : plus grand écart ${pire.toFixed(1)} px (max ${s.distFile + 25})`);
+      return pire;
+    },
+    async capture(page) {
+      await g(page, () => {
+        game.chargerEtape(3, false);
+        game.chacals = [];
+        const t = game.stage.tempete;
+        t.pos.set(width * 0.55, height * 0.55);
+      });
+      const d = await g(page, () => window.__game.depart);
+      await page.mouse.move(d.x, d.y);
+      await page.keyboard.press("l");
+      await glisser(page, d.x, d.y, d.x + 330, d.y + 20, 3000);
+      await page.mouse.down();
+      await page.waitForTimeout(400);
+    },
+  },
 ];
 
 // Passe le jeu en mode debug (pour la capture « debug.png »)

@@ -286,3 +286,17 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
 - Trace : `traces/tache-14/ratés/sortie-impossible-capture-etudiant.png` (capture de l'étudiant).
 - Résultats des tests : `npm run verify -- --tache 14` passe.
 - Leçon pour la suite : tester les transitions en jouant (souris), pas seulement en téléportant.
+
+### Passation #15 — 2026-11-30
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Demande de l'étudiant : plus de design, vue « comme un jeu 3D », file qui suit mal à l'étape 2, tempête peu visible de nuit.
+- Travail effectué : tâche 15 (voir la spec).
+  - Vue 3/4 en fausse 3D : décision documentée, pas de WEBGL la veille du rendu.
+  - File L réactive et ordonnée.
+  - Tempête en colonne de sable visible de nuit.
+- Cause du problème de la file : avec un freinage de 100 px et d = 20, un dromadaire à 40 px de son précédent n'allait qu'à 1/4 de sa vitesse, et le retard s'accumulait. En plus, l'ordre du tableau faisait se croiser la file.
+- Fichiers :
+  - nouveau : `dust.js` ;
+  - modifiés : `dessin.js`, `camel.js`, `guide.js`, `jackal.js`, `rock.js`, `oasis.js`, `merchant.js`, `jerboa.js`, `waterSkin.js`, `bird.js`, `storm.js`, `decor.js`, `stage.js`, `game.js`, `hud.js`, `index.html`, `tools/scenarios.mjs`.
+- Résultats des tests : `npm run verify -- --tache 15` passe. Plus grand écart dans la file en marche : 33 px (max 45). Pire cas ≈ 59 FPS en headless.
+- Prochaines étapes : publication (en attente de l'URL et de l'accord), README et vidéo par l'étudiant. La question d'équilibrage (durée, eau, chacals) attend sa réponse.

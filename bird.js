@@ -48,21 +48,23 @@ class Bird extends Vehicle {
   }
 
   show(nuit = false) {
+    // Les oiseaux volent à 45 px au-dessus du sol (vue 3/4) : l'ombre est sur
+    // le sol, à leur position ; le corps est dessiné plus haut.
+    const h = 45;
     push();
-    // Ombre au sol, loin sous l'oiseau : il vole
     noStroke();
-    fill(60, 35, 15, nuit ? 0 : 40);
-    ellipse(this.pos.x + 10, this.pos.y + 18, 9, 5);
-    translate(this.pos.x, this.pos.y);
+    fill(60, 35, 15, nuit ? 0 : 45);
+    ellipse(this.pos.x, this.pos.y, 9, 4);
+    translate(this.pos.x, this.pos.y - h);
     rotate(this.vel.heading());
-    // Silhouette contourée : corps et deux ailes ; pâle la nuit (sous la lune)
-    // pour que le joueur puisse toujours les lire
+    // Battement d'ailes
+    const aile = 6 + Math.sin(frameCount * 0.4 + this.pos.x * 0.1) * 3;
     stroke(nuit ? "#e8e8f5" : CONTOUR);
     strokeWeight(1.5);
     fill(nuit ? "#b8b8d0" : "#5a4a42");
-    triangle(-2, 0, -8, -8, -5, 0);
-    triangle(-2, 0, -8, 8, -5, 0);
-    ellipse(0, 0, 8, 4);
+    triangle(-1, 0, -7, -aile, -5, 0);
+    triangle(-1, 0, -7, aile, -5, 0);
+    ellipse(0, 0, 9, 4);
     pop();
     if (Vehicle.debug) {
       push();

@@ -35,32 +35,50 @@ class Storm extends Vehicle {
   }
 
   show() {
+    // Tempête en vue 3/4 : un nuage de poussière au sol (zone dangereuse, rayon r)
+    // et une colonne de sable qui tourbillonne et monte. Dessinée APRÈS
+    // l'obscurité de la nuit pour rester bien visible (retour de l'étudiant).
+    const t = frameCount;
     push();
     translate(this.pos.x, this.pos.y);
-    noStroke();
-    // Nuage de sable en couches, qui tourne lentement
-    const rot = frameCount * 0.01;
-    fill(200, 155, 100, 60);
-    circle(0, 0, this.r * 2.1);
-    fill(185, 140, 90, 70);
-    for (let k = 0; k < 5; k++) {
-      const a = rot + (k / 5) * TWO_PI;
-      ellipse(Math.cos(a) * this.r * 0.45, Math.sin(a) * this.r * 0.45, this.r * 1.1, this.r * 0.8);
-    }
-    // Bras de la spirale (contour sombre en pointillés)
+    // Zone dangereuse au sol : cercle qui pulse en pointillés
     noFill();
-    stroke(110, 75, 45, 140);
+    stroke(255, 120, 60, 150 + Math.sin(t * 0.1) * 60);
     strokeWeight(3);
-    drawingContext.setLineDash([10, 12]);
-    for (let k = 0; k < 3; k++) arc(0, 0, this.r * (0.8 + k * 0.4), this.r * (0.8 + k * 0.4), rot * 2 + k, rot * 2 + k + PI);
+    drawingContext.setLineDash([14, 10]);
+    drawingContext.lineDashOffset = -t * 0.8;
+    ellipse(0, 0, this.r * 2, this.r * 1.6);
     drawingContext.setLineDash([]);
-    // Tourbillon de grains
+    // Nuage de poussière au sol
     noStroke();
-    fill(110, 80, 50, 170);
-    for (const g of this.grains) {
-      g.a += g.v;
-      circle(Math.cos(g.a) * g.d, Math.sin(g.a) * g.d, g.t);
+    fill(215, 170, 110, 90);
+    ellipse(0, 0, this.r * 2.1, this.r * 1.5);
+    // Colonne qui monte : ellipses empilées, de plus en plus larges, qui ondulent
+    for (let k = 0; k < 10; k++) {
+      const y = -k * 20;
+      const l = this.r * 0.35 + k * this.r * 0.14;
+      const x = Math.sin(t * 0.06 + k * 0.7) * k * 2.5;
+      stroke(120, 80, 45, 170);
+      strokeWeight(2);
+      fill(225, 180, 120, 150 - k * 8);
+      ellipse(x, y, l, l * 0.32);
     }
+    // Grains qui tournent autour de la colonne
+    noStroke();
+    fill(250, 220, 170, 220);
+    for (const g of this.grains) {
+      g.a += g.v * 2;
+      circle(Math.cos(g.a) * g.d, Math.sin(g.a) * g.d * 0.5 - (g.d / this.r) * 120, g.t);
+    }
+    // Étiquette
+    fill(255, 230, 190);
+    stroke(CONTOUR);
+    strokeWeight(4);
+    textAlign(CENTER, CENTER);
+    textStyle(BOLD);
+    textSize(15);
+    // L'étiquette reste dans l'écran même si la tempête est tout en haut
+    text("TEMPÊTE", 0, Math.max(-this.r * 2.25, 16 - this.pos.y));
     pop();
   }
 }

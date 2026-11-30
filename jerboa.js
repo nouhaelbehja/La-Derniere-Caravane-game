@@ -47,9 +47,13 @@ class Jerboa extends Vehicle {
   }
 
   show() {
+    // Elle sautille quand elle bouge : hauteur qui rebondit
+    const v2 = this.vel.magSq();
+    const h = v2 > 0.2 ? 3 + Math.abs(Math.sin(frameCount * 0.4 + this.pos.x)) * 7 : 3;
     push();
     translate(this.pos.x, this.pos.y);
-    ombrePortee(10, 6, 2, 3);
+    ombrePortee(10, 5, 3, 1);
+    translate(0, -h);
     rotate(this.cap);
     // Longue queue fine avec un pompon
     stroke(CONTOUR);

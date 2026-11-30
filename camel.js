@@ -62,6 +62,7 @@ class Camel extends Vehicle {
       return;
     }
     this.maxSpeed = this.vitesseNormale;
+    this.maxForce = 0.3;
 
     // avoid, dans toutes les formations (poids du slider, 3 par défaut, repère
     // du prof) : ne pas rentrer dans un rocher passe avant la formation.
@@ -76,6 +77,16 @@ class Camel extends Vehicle {
       // Le premier de la file suit directement le guide.
       const devant = index === 0 ? guide.pos : troupeau[index - 1].pos;
       this.memoriserEcart(devant);
+      // Réglage de la file, sans changer l'algorithme arrive(précédent, d) :
+      // comme les anneaux du Snake du prof (maxForce 2, maxSpeed 10, plus
+      // réactifs que la tête), chaque dromadaire de la file est plus vif
+      // (vitesse × 1.2, force 0.6) et freine sur une courte distance (3 × d).
+      // Avec le freinage de 100 px, un dromadaire à 40 px de celui de devant
+      // n'allait qu'à 1/4 de sa vitesse : le retard s'additionnait le long de la
+      // file (retour de l'étudiant à l'étape 2).
+      this.maxSpeed = this.vitesseNormale * 1.2;
+      this.maxForce = 0.6;
+      this.rayonZoneDeFreinage = s.distFile * 3;
       const f = this.arrive(devant, s.distFile);
       f.mult(Formation.POIDS.L.arrive);
       this.applyForce(f);
@@ -160,39 +171,48 @@ class Camel extends Vehicle {
 
   show(s) {
     const corps = this.enContact ? "#c4472f" : this.faible ? "#e3c48f" : "#b9824a";
+    const fonce = this.faible ? "#c7a571" : "#8f5f33";
+    const h = this.faible ? 8 : 11; // hauteur du corps au-dessus du sol (vue 3/4)
+    const marche = this.vel.magSq() > 0.05 ? frameCount * 0.35 + this.r : 0;
     push();
     translate(this.pos.x, this.pos.y);
-    ombrePortee(this.r * 3, this.r * 1.8);
+    ombrePortee(this.r * 2.8, this.r * 1.3, 6, 2);
+    // Quatre pattes fines
+    pattes([[-7, -4], [-7, 4], [7, -4], [7, 4]], this.cap, h, fonce, 2.5, marche);
+    translate(0, -h);
     rotate(this.cap);
     // Cou et tête (vers l'avant)
     traitContoure(8, 0, 17, 0, 4, corps);
     contour(2);
     fill(corps);
     ellipse(20, 0, 10, 7);
-    // Oreilles
     noStroke();
     fill(CONTOUR);
     circle(18, -3, 3);
     circle(18, 3, 3);
-    // Corps
+    // Corps avec un côté ombré (volume)
     contour(2.5);
     fill(corps);
     ellipse(0, 0, this.r * 2.5, this.r * 1.45);
+    noStroke();
+    fill(fonce);
+    arc(0, 0, this.r * 2.5 - 3, this.r * 1.45 - 3, 0.2, PI - 0.2, OPEN);
     if (!this.faible) {
       // Sacs de chargement de chaque côté + selle colorée sur la bosse
+      contour(2);
       fill("#8b5a2b");
       rect(-7, -this.r * 0.95, 9, 6, 2);
       rect(-7, this.r * 0.95 - 6, 9, 6, 2);
       fill(this.couleurSelle);
       rect(-6, -this.r * 0.6, 10, this.r * 1.2, 3);
     }
-    // Bosse
+    // Reflet sur la bosse
     noStroke();
-    fill(255, 255, 255, 60);
-    circle(-2, -2, this.r * 0.6);
+    fill(255, 255, 255, 70);
+    circle(-3, -3, this.r * 0.5);
     pop();
 
-    if (this.egare) bulle(this.pos.x, this.pos.y - 18, "!", "#ff5a4a");
+    if (this.egare) bulle(this.pos.x, this.pos.y - h - 20, "!", "#ff5a4a");
 
     if (Vehicle.debug) {
       push();
@@ -205,7 +225,7 @@ class Camel extends Vehicle {
       fill(30, 20, 10);
       textSize(10);
       textAlign(CENTER, BOTTOM);
-      text(this.etat, this.pos.x, this.pos.y - 14);
+      text(this.etat, this.pos.x, this.pos.y - 26);
       pop();
     }
   }

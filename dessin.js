@@ -29,6 +29,25 @@ function traitContoure(x1, y1, x2, y2, epaisseur, couleur) {
   line(x1, y1, x2, y2);
 }
 
+// Vue 3/4 (fausse 3D) : chaque personnage a ses pieds au sol (sa position
+// pos, utilisée par tous les algorithmes) et son corps dessiné h pixels
+// plus haut. Le dessin change, les positions et les forces ne changent pas.
+
+// Pattes : relie au sol des points du corps (repère du personnage, tourné
+// selon son cap) au corps situé h pixels plus haut. Petit balancement si
+// le personnage avance (phase = distance parcourue).
+function pattes(points, cap, h, couleur, epaisseur = 3, phase = 0) {
+  const c = Math.cos(cap);
+  const s = Math.sin(cap);
+  for (let i = 0; i < points.length; i++) {
+    const [lx, ly] = points[i];
+    const balance = Math.sin(phase + i * Math.PI) * 2.5;
+    const px = (lx + balance) * c - ly * s;
+    const py = (lx + balance) * s + ly * c;
+    traitContoure(px, py, px, py - h, epaisseur, couleur);
+  }
+}
+
 // Bulle ronde avec un symbole (« ! », « ? »...) au-dessus d'un personnage
 function bulle(x, y, symbole, fond) {
   push();

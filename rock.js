@@ -19,27 +19,42 @@ class Rock extends Vehicle {
   }
 
   show() {
+    // Vue 3/4 : le rocher a une hauteur. On empile sa face latérale (sombre)
+    // du sol jusqu'à la hauteur h, puis on pose la face du dessus (claire).
+    const h = this.r * 0.55;
     push();
     translate(this.pos.x, this.pos.y);
-    // Ombre portée décalée (lumière en haut à gauche)
+    // Ombre portée, allongée vers la droite (lumière en haut à gauche)
     noStroke();
     fill(60, 35, 15, 60);
     beginShape();
-    for (const p of this.contour) vertex(p.x + 6, p.y + 7);
+    for (const p of this.contour) vertex(p.x * 1.1 + 9, p.y * 0.8 + 4);
     endShape(CLOSE);
-    // Bloc de pierre
+    // Face latérale
     contour(3);
-    fill("#9b8573");
+    fill("#6f5d4e");
     beginShape();
     for (const p of this.contour) vertex(p.x, p.y);
     endShape(CLOSE);
-    // Face éclairée et fissure
     noStroke();
-    fill("#c2ad98");
-    ellipse(-this.r * 0.25, -this.r * 0.28, this.r * 0.9, this.r * 0.6);
+    fill("#6f5d4e");
+    for (let k = 2; k < h; k += 3) {
+      beginShape();
+      for (const p of this.contour) vertex(p.x, p.y - k);
+      endShape(CLOSE);
+    }
+    // Face du dessus
+    contour(3);
+    fill("#a99382");
+    beginShape();
+    for (const p of this.contour) vertex(p.x * 0.92, p.y * 0.92 - h);
+    endShape(CLOSE);
+    noStroke();
+    fill("#cdb9a6");
+    ellipse(-this.r * 0.25, -h - this.r * 0.25, this.r * 0.8, this.r * 0.5);
     stroke("#6e5a49");
     strokeWeight(2);
-    line(this.r * 0.1, this.r * 0.05, this.r * 0.45, this.r * 0.35);
+    line(this.r * 0.1, -h + this.r * 0.05, this.r * 0.45, -h + this.r * 0.35);
     pop();
 
     if (Vehicle.debug) {

@@ -148,6 +148,7 @@ class Hud {
   // Pastilles d'état au-dessus de la barre (n'apparaissent que si utiles)
   showPastilles(game) {
     const p = [];
+    if (game.tempeteProche) p.push(["Tempête proche : passe en V (V) !", "#d35400"]);
     if (game.surPiste) p.push(["Sur l'ancienne piste : eau −30 %", "#27ae60"]);
     if (game.guide.facteurVitesse < 1) p.push(["Virage serré en V : vitesse −20 %", "#e67e22"]);
     if (game.distances > 0) p.push([`${game.distances} dromadaire(s) distancé(s)`, "#c0392b"]);

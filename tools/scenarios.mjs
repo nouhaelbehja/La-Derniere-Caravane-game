@@ -259,7 +259,14 @@ export const scenarios = [
         const w = await g(page, () => width);
         await glisser(page, d.x, yc, 0.35 * w, yc, 1500);
         await glisser(page, 0.35 * w, yc, 0.85 * w, yc, 6000);
-        await attendre(2500);
+        // On attend que la caravane ait passé le mur, 6 s au plus. Un temps fixe
+        // rendait le test dépendant des FPS : à 30 FPS la physique (par frame)
+        // avance deux fois moins vite (trace : traces/tache-10/ratés/tache5-*.png).
+        for (let k = 0; k < 12; k++) {
+          await attendre(500);
+          const restants = await g(page, () => window.__game.camels.filter((c) => c.x < 0.45 * width).length);
+          if (restants === 0) break;
+        }
         return g(page, () => ({
           total: window.__game.chocs,
           parDromadaire: window.__game.camels.map((c) => c.chocs),
@@ -351,11 +358,23 @@ export const scenarios = [
         game.setCible(cx, cy);
       });
       await attendre(1500);
-      const proches = await g(page, () => {
-        const gd = window.__game.guide;
-        return window.__game.oiseaux.filter((o) => Math.hypot(o.x - gd.x, o.y - gd.y) < 40).length;
-      });
-      verifier(proches === 0, `aucun oiseau ne doit rester à moins de 40 px du guide (${proches})`);
+      // « Rester » = être à moins de 40 px pendant plus de 3 relevés consécutifs
+      // (≈ 0.3 s). Un oiseau qui traverse en fuyant n'est pas compté : une seule
+      // photo instantanée rendait ce test aléatoire (trace : traces/tache-10/ratés/).
+      const suite = [];
+      let pire = 0;
+      for (let k = 0; k < 10; k++) {
+        const proches = await g(page, () => {
+          const gd = window.__game.guide;
+          return window.__game.oiseaux.map((o) => Math.hypot(o.x - gd.x, o.y - gd.y) < 40);
+        });
+        proches.forEach((p, i) => {
+          suite[i] = p ? (suite[i] || 0) + 1 : 0;
+          pire = Math.max(pire, suite[i]);
+        });
+        await attendre(100);
+      }
+      verifier(pire <= 3, `aucun oiseau ne doit rester près du guide (record : ${pire} relevés consécutifs à moins de 40 px)`);
     },
     async capture(page) {
       await page.waitForTimeout(6000);
@@ -589,6 +608,64 @@ export const scenarios = [
       await page.mouse.move(d.x, d.y);
       await glisser(page, d.x, d.y, d.x + 260, d.y + 40, 2500);
       await page.waitForTimeout(1000);
+    },
+  },
+  {
+    tache: 10,
+    nom: "Menu, défaite (eau à 0), victoire : dromadaires à l'oasis et mot OASIS en textToPoints, score",
+    async run(page, { attendre, verifier }) {
+      // 1) Sans ?test, le jeu s'ouvre sur le menu ; Entrée lance la partie
+      const urlMenu = page.url().split("?")[0];
+      await page.goto(urlMenu);
+      await page.waitForFunction(() => window.__game && window.__game.frameCount > 5);
+      verifier((await g(page, () => window.__game.etat)) === "MENU", "le jeu doit s'ouvrir sur le menu");
+      const g0 = await g(page, () => window.__game.guide);
+      await attendre(500);
+      const g1 = await g(page, () => window.__game.guide);
+      verifier(g0.x === g1.x && g0.y === g1.y, "rien ne bouge pendant le menu");
+      await page.keyboard.press("Enter");
+      verifier((await g(page, () => window.__game.etat)) === "PLAYING", "Entrée doit lancer la partie");
+
+      // 2) Défaite : eau forcée à 0
+      await g(page, () => {
+        game.eau = 0.001;
+      });
+      await attendre(300);
+      const d = await g(page, () => ({ etat: window.__game.etat, raison: window.__game.raisonDefaite }));
+      verifier(d.etat === "LOST" && /eau/.test(d.raison), `eau à 0 -> défaite (${JSON.stringify(d)})`);
+
+      // 3) Victoire : le guide entre dans l'oasis finale de l'étape 3
+      await page.keyboard.press("r");
+      await g(page, () => {
+        game.chargerEtape(3, false);
+        game.chacals = [];
+        game.stage.tempete = null;
+        const o = game.stage.oasisFinale;
+        game.guide.pos.set(o.pos.x - 10, o.pos.y);
+        game.setCible(o.pos.x - 10, o.pos.y);
+      });
+      await attendre(300);
+      verifier((await g(page, () => window.__game.etat)) === "WON", "l'oasis finale doit donner la victoire");
+      await attendre(6000);
+      const v = await g(page, () => ({ l: window.__game.lumieres, p: window.__game.places, sc: window.__game.score }));
+      verifier(v.l.length > 50, `le mot OASIS doit compter des dizaines de points lumineux (${v.l.length})`);
+      const pireL = Math.max(...v.l.map((q) => Math.hypot(q.x - q.cx, q.y - q.cy)));
+      verifier(pireL < 3, `chaque point lumineux doit être à moins de 3 px de sa lettre (pire ${pireL.toFixed(2)})`);
+      const pireP = Math.max(...v.p.map((c) => Math.hypot(c.x - c.place.x, c.y - c.place.y)));
+      verifier(pireP < 15, `chaque dromadaire doit rejoindre sa place à l'oasis (pire ${pireP.toFixed(1)} px)`);
+      const f = v.sc.final;
+      verifier(f.total === f.survivants * 100 + f.eau * 2 + f.bonusTemps, `score = survivants × 100 + eau × 2 + bonus (${JSON.stringify(f)})`);
+    },
+    async capture(page) {
+      await g(page, () => {
+        game.chargerEtape(3, false);
+        game.chacals = [];
+        game.stage.tempete = null;
+        const o = game.stage.oasisFinale;
+        game.guide.pos.set(o.pos.x - 10, o.pos.y);
+        game.setCible(o.pos.x - 10, o.pos.y);
+      });
+      await page.waitForTimeout(4500);
     },
   },
 ];

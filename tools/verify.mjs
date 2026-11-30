@@ -17,7 +17,8 @@ import { startServer, PORT } from "./serve.mjs";
 import { scenarios, activerDebug, desactiverDebug } from "./scenarios.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const URL_JEU = `http://localhost:${PORT}/`;
+// ?test : le jeu saute l'écran de menu (le scénario de la tâche 10 le teste sans)
+const URL_JEU = `http://localhost:${PORT}/?test`;
 const idx = process.argv.indexOf("--tache");
 const TACHE = idx > 0 ? Number(process.argv[idx + 1]) : Math.max(...scenarios.map((s) => s.tache));
 const headed = process.argv.includes("--headed");
@@ -88,7 +89,7 @@ const outils = {
 const dossier = path.join(ROOT, "traces", `tache-${String(TACHE).padStart(2, "0")}`);
 for (const s of scenarios.filter((s) => s.tache <= TACHE)) {
   try {
-    await page.reload();
+    await page.goto(URL_JEU);
     await page.waitForFunction(() => window.__game && window.__game.frameCount > 5, null, { timeout: 10000 });
     await s.run(page, outils);
     log(true, `tâche ${s.tache} — ${s.nom}`);
@@ -119,7 +120,7 @@ mkdirSync(dossier, { recursive: true });
 // Mise en scène propre à la tâche courante (nouvelle partie + hook capture)
 const scenarioCourant = scenarios.find((s) => s.tache === TACHE);
 if (scenarioCourant && scenarioCourant.capture) {
-  await page.reload();
+  await page.goto(URL_JEU);
   await page.waitForFunction(() => window.__game && window.__game.frameCount > 5, null, { timeout: 10000 });
   await scenarioCourant.capture(page);
 }

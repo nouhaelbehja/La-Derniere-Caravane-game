@@ -38,6 +38,13 @@ class Camel extends Vehicle {
     const formation = game.formation;
     const troupeau = game.suiveurs;
 
+    if (this.placeArrivee) {
+      // Victoire : arrive poids 1 sur sa place autour de l'oasis finale
+      this.applyForce(this.arrive(this.placeArrivee));
+      this.etat = "arrive à l'oasis";
+      return;
+    }
+
     if (this.egare) {
       // Dromadaire égaré (paniqué) : wander + avoid + boundaries.
       // maxSpeed 3 (< 3.5 des chacals) : il erre lentement, une proie facile.

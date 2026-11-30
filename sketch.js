@@ -51,14 +51,21 @@ const DEFINITIONS_SLIDERS = [
 ];
 
 let couleurSable; // pré-calculée dans setup() (P5JS_BEST_PRACTICES 2.5)
+let police; // Inconsolata (licence OFL), pour textToPoints
 let game;
+
+function preload() {
+  police = loadFont("assets/inconsolata.otf");
+}
 let panneau;
 let hud;
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
   couleurSable = color(217, 183, 126);
-  game = new Game(settings);
+  // ?test dans l'URL : l'outil de vérification saute l'écran de menu
+  const sauterMenu = new URLSearchParams(window.location.search).has("test");
+  game = new Game(settings, police, sauterMenu);
   hud = new Hud();
   panneau = new SettingsPanel(DEFINITIONS_SLIDERS, settings, (actif) => {
     Vehicle.debug = actif;
@@ -92,6 +99,10 @@ function mouseDragged(event) {
 
 function mousePressed(event) {
   if (panneau.contient(event.target)) return;
+  if (game.etat === Game.ETATS.MENU) {
+    game.demarrer();
+    return;
+  }
   // Clic maintenu : la torche (sauf dans le bac à sable, où l'on peint)
   if (!game.bacASable) game.torcheDemandee = true;
 }
@@ -102,6 +113,10 @@ function mouseReleased() {
 
 // ----- Clavier -----
 function keyPressed() {
+  if (keyCode === ENTER) {
+    game.demarrer();
+    return;
+  }
   const k = key.toLowerCase();
   if (k === "d") {
     Vehicle.debug = !Vehicle.debug;
@@ -188,6 +203,18 @@ window.__game = {
   get tempete() {
     const t = game.stage.tempete;
     return t ? { x: t.pos.x, y: t.pos.y, r: t.r } : null;
+  },
+  get lumieres() {
+    return game.lumieres.map((l) => ({ x: l.pos.x, y: l.pos.y, cx: l.cible.x, cy: l.cible.y }));
+  },
+  get places() {
+    return game.suiveurs.map((c) => ({ x: c.pos.x, y: c.pos.y, place: c.placeArrivee ? { x: c.placeArrivee.x, y: c.placeArrivee.y } : null }));
+  },
+  get score() {
+    return { final: game.scoreFinal, courant: game.calculerScore(), temps: game.temps, eau: game.eau };
+  },
+  get raisonDefaite() {
+    return game.raisonDefaite;
   },
   get surPiste() {
     return game.surPiste;

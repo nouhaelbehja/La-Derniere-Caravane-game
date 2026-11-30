@@ -213,3 +213,22 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
   - modifiés : `stage.js`, `game.js`, `bird.js`, `jackal.js`, `hud.js`, `sketch.js`, `index.html`, `tools/scenarios.mjs`.
 - Résultats des tests : `npm run verify -- --tache 9` passe. Tâches 1 à 9 OK, 59.7 FPS en headless. Le test de la tempête fixe `randomSeed(7)` pour être reproductible.
 - Prochaines étapes : tâche 10 (menu, victoire avec « OASIS », défaite, score).
+
+### Passation #11 — 2026-11-30
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Travail effectué : tâche 10.
+  - Écran MENU (Entrée ou clic). Tutoriel : 5 conseils tournants pendant l'étape 1.
+  - Écrans de défaite (raison) et de victoire. Score = survivants × 100 + eau × 2 + max(0, 300 − secondes).
+  - Victoire :
+    - chaque dromadaire fait un arrive sur une place en cercle autour de l'oasis finale ;
+    - des `LightPoint` sortent de l'oasis et font un arrive sur les points de `textToPoints("OASIS")` (police Inconsolata OFL, `preload`).
+  - Paramètre `?test` dans l'URL : saute le menu, utilisé seulement par `tools/verify.mjs`.
+- Fichiers créés / modifiés :
+  - nouveau : `lightPoint.js` ;
+  - modifiés : `game.js`, `camel.js`, `hud.js`, `sketch.js`, `index.html`, `tools/verify.mjs`, `tools/scenarios.mjs`.
+- Ratés (tests, pas le jeu) :
+  1. Test de la gorge à durée fixe : il a échoué pendant une baisse passagère à 29.9 FPS (la physique avance par frame). Il attend maintenant le passage, 6 s au plus.
+  2. Test « aucun oiseau près du guide » sur une seule photo : aléatoire. Il suit maintenant chaque oiseau sur 10 relevés.
+  - Traces : `traces/tache-10/ratés/`.
+- Résultats des tests : `npm run verify -- --tache 10` passe. Tâches 1 à 10 OK, 59.9 FPS en headless. Captures : `normal.png` (victoire OASIS), `debug.png`, `menu.png`.
+- Prochaines étapes : tâche 11 (équilibrage, performance, publication avec accord).

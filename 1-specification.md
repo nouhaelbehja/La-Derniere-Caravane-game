@@ -284,7 +284,7 @@ Rayon de la torche (40–250, pas 10, défaut 120).
 
 ---
 
-## Tâche 10 — Menu, tutoriel, victoire, défaite, score, arrivée « OASIS » [CURRENT]
+## Tâche 10 — Menu, tutoriel, victoire, défaite, score, arrivée « OASIS » [DONE]
 
 **Écrans.**
 - Le menu explique le jeu en moins de 30 s de lecture.
@@ -306,7 +306,7 @@ Rayon de la torche (40–250, pas 10, défaut 120).
 
 ---
 
-## Tâche 11 — Équilibrage, performance, publication GitHub Pages [TODO]
+## Tâche 11 — Équilibrage, performance, publication GitHub Pages [CURRENT]
 
 **Contenu.**
 - Réglage des poids en jouant.

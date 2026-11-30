@@ -10,11 +10,48 @@ class Game {
     LOST: "LOST", // tâche 10
   };
 
-  constructor(settings) {
+  // police : p5.Font pour textToPoints (mot OASIS) ;
+  // sauterMenu : vrai pour l'outil de test (paramètre ?test dans l'URL)
+  constructor(settings, police, sauterMenu = false) {
     this.s = settings;
+    this.police = police;
     this.formation = new Formation();
     this.bacASable = false;
     this.reset();
+    if (!sauterMenu) this.etat = Game.ETATS.MENU;
+  }
+
+  // Entrée ou clic sur le menu : le voyage commence
+  demarrer() {
+    if (this.etat === Game.ETATS.MENU) this.etat = Game.ETATS.PLAYING;
+  }
+
+  // Score = survivants × 100 + eau restante × 2 + bonus de temps (300 − secondes)
+  calculerScore() {
+    const survivants = this.suiveurs.length;
+    const eau = Math.round(this.eau);
+    const bonusTemps = Math.max(0, Math.round(300 - this.temps));
+    return { survivants, eau, bonusTemps, total: survivants * 100 + eau * 2 + bonusTemps };
+  }
+
+  // Victoire : chaque dromadaire reçoit une place autour de l'oasis finale,
+  // et des points lumineux sortent de l'oasis pour écrire « OASIS » (textToPoints).
+  preparerArrivee() {
+    this.scoreFinal = this.calculerScore();
+    const o = this.stage.oasisFinale;
+    const n = this.suiveurs.length;
+    for (let i = 0; i < n; i++) {
+      const a = PI / 2 + (i / n) * TWO_PI;
+      this.suiveurs[i].placeArrivee = createVector(o.pos.x + Math.cos(a) * (o.r + 30), o.pos.y + Math.sin(a) * (o.r + 30));
+    }
+    this.lumieres = [];
+    if (!this.police) return;
+    const taille = Math.min(width * 0.16, 200);
+    const b = this.police.textBounds("OASIS", 0, 0, taille);
+    const x = width / 2 - b.w / 2 - b.x;
+    const y = height * 0.45 - b.h / 2 - b.y;
+    const points = this.police.textToPoints("OASIS", x, y, taille, { sampleFactor: 0.12 });
+    for (const p of points) this.lumieres.push(new LightPoint(o.pos.x, o.pos.y, p.x, p.y));
   }
 
   // Nouvelle partie (touche R) : relit les réglages « nouvelle partie »
@@ -35,6 +72,8 @@ class Game {
     this.perdus = 0;
     this.score = 0;
     this.temps = 0; // secondes de voyage (pour le score)
+    this.lumieres = [];
+    this.scoreFinal = null;
 
     this.formation.setMode("N");
     this.chargerEtape(1, false);
@@ -170,6 +209,10 @@ class Game {
   }
 
   update() {
+    if (this.etat === Game.ETATS.WON) {
+      this.animerArrivee();
+      return;
+    }
     if (this.etat !== Game.ETATS.PLAYING) return;
     // Pas de temps réel (s), borné pour qu'un onglet en arrière-plan ne vide pas l'eau
     const dt = Math.min(deltaTime, 50) / 1000;
@@ -344,6 +387,20 @@ class Game {
       this.chargerEtape(n + 1, true);
     } else if (n === 3 && this.estProche(g, this.stage.oasisFinale, this.stage.oasisFinale.r)) {
       this.etat = Game.ETATS.WON;
+      this.preparerArrivee();
+    }
+  }
+
+  // Animation de victoire : arrive des dromadaires et des points lumineux
+  animerArrivee() {
+    for (let i = 0; i < this.suiveurs.length; i++) {
+      const c = this.suiveurs[i];
+      c.applyBehaviors(i, this);
+      c.update();
+    }
+    for (const l of this.lumieres) {
+      l.applyBehaviors();
+      l.update();
     }
   }
 
@@ -386,6 +443,7 @@ class Game {
     // L'oasis finale brille dans la nuit : on la redessine par-dessus l'obscurité
     if (nuit && this.stage.oasisFinale) this.stage.oasisFinale.show(this.guide);
     if (nuit) for (const j of this.chacals) j.showYeux();
+    for (const l of this.lumieres) l.show();
     this.dessinerSortie();
   }
 

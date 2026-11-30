@@ -272,3 +272,17 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
   - trace : `traces/tache-14/ratés/`.
 - Résultats des tests : `npm run verify -- --tache 14` passe (tâches 1 à 11 et 14). Pire cas 60.1 FPS en headless.
 - Prochaines étapes : publication (tâche 11, en attente de l'accord et de l'URL du dépôt), README et vidéo par l'étudiant.
+
+### Passation #14 — 2026-11-30
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Bug signalé par l'étudiant en jouant : impossible de passer à l'étape suivante.
+  - Cause : la sortie demandait `guide.x > width − 25`, mais `boundaries` (marge 40 px, poids 3) repousse le guide dès `width − 40`.
+  - Mesure : souris collée au bord, le guide plafonne à x = 1241,5 sur 1280. L'ancien seuil (1255) était donc inatteignable.
+  - Les tests ne l'avaient pas vu, car ils téléportaient le guide au bord.
+- Correction :
+  - zone de sortie de 70 px (`Game.LARGEUR_SORTIE`), plus large que la marge de boundaries ; bande lumineuse élargie ;
+  - nouveau test qui fait MARCHER le guide jusqu'au bord, sans téléportation ;
+  - barre du HUD élargie (texte de la formation qui débordait).
+- Trace : `traces/tache-14/ratés/sortie-impossible-capture-etudiant.png` (capture de l'étudiant).
+- Résultats des tests : `npm run verify -- --tache 14` passe.
+- Leçon pour la suite : tester les transitions en jouant (souris), pas seulement en téléportant.

@@ -12,6 +12,8 @@ class Game {
 
   // police : p5.Font pour textToPoints (mot OASIS) ;
   // sauterMenu : vrai pour l'outil de test (paramètre ?test dans l'URL)
+  static LARGEUR_SORTIE = 70; // largeur de la zone de sortie (bord droit)
+
   constructor(settings, police, sauterMenu = false) {
     this.s = settings;
     this.police = police;
@@ -417,7 +419,11 @@ class Game {
   gererSortie() {
     const g = this.guide;
     const n = this.stage.numero;
-    if ((n === 1 || n === 2) && g.pos.x > width - 25) {
+    // Zone de sortie : les 70 derniers pixels. Elle doit être PLUS LARGE que la
+    // marge de boundaries du guide (40 px, poids 3), sinon boundaries repousse
+    // le guide avant qu'il l'atteigne. Avec 25 px, la sortie était impossible en
+    // jouant (trace : traces/tache-14/ratés/sortie-impossible-capture-etudiant.png).
+    if ((n === 1 || n === 2) && g.pos.x > width - Game.LARGEUR_SORTIE) {
       this.chargerEtape(n + 1, true);
     } else if (n === 3 && this.estProche(g, this.stage.oasisFinale, this.stage.oasisFinale.r)) {
       this.etat = Game.ETATS.WON;
@@ -525,7 +531,7 @@ class Game {
     noStroke();
     for (let k = 0; k < 6; k++) {
       fill(120, 230, 120, 18 + k * 10);
-      rect(width - 36 + k * 6, 0, 6, height);
+      rect(width - Game.LARGEUR_SORTIE + k * 12, 0, 12, height);
     }
     const dec = (frameCount * 0.6) % 24;
     contour(2.5);

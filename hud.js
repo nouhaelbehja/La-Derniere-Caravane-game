@@ -91,7 +91,7 @@ class Hud {
 
   // Barre du bas : eau, torche, caravane, touches de formation
   showBarre(game) {
-    const L = 640;
+    const L = 720;
     const H = 74;
     const x0 = width / 2 - L / 2;
     const y0 = height - H - 12;
@@ -140,7 +140,7 @@ class Hud {
     textStyle(NORMAL);
     textSize(11);
     textAlign(LEFT, CENTER);
-    text(Formation.NOMS[game.formation.mode] + " : " + Formation.RESUMES[game.formation.mode], x0 + 330, y0 + 58, L - 340);
+    text(Formation.NOMS[game.formation.mode] + " : " + Formation.RESUMES[game.formation.mode], x0 + 330, y0 + 52, L - 345);
     pop();
   }
 

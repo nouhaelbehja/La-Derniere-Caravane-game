@@ -727,6 +727,21 @@ export const scenarios = [
     tache: 14,
     nom: "Graphisme cartoon (sol pré-rendu), oiseaux vers la sortie, marchand qui partage l'eau, textes animés",
     async run(page, { attendre, verifier }) {
+      // 0) La sortie s'atteint EN JOUANT (souris au bord droit, sans téléportation).
+      //    Bug trouvé par l'étudiant : boundaries empêchait le guide d'y arriver.
+      const d0 = await g(page, () => window.__game.depart);
+      const w0 = await g(page, () => width);
+      await page.mouse.move(d0.x, d0.y);
+      await glisser(page, d0.x, d0.y, w0 - 2, d0.y, 3000);
+      let etape = 1;
+      for (let k = 0; k < 16 && etape === 1; k++) {
+        await attendre(500);
+        etape = await g(page, () => window.__game.etape);
+      }
+      verifier(etape === 2, `souris au bord droit : le guide doit passer à l'étape 2 (étape ${etape})`);
+      await page.goto(page.url());
+      await page.waitForFunction(() => window.__game && window.__game.frameCount > 5);
+
       // 1) Le sol de l'étape est une image hors écran à la taille du canvas
       const decor = await g(page, () => ({ w: game.stage.decor.g.width, cw: width }));
       verifier(decor.w === decor.cw, `le sol doit être pré-rendu à la taille du canvas (${JSON.stringify(decor)})`);

@@ -250,3 +250,25 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
   - équilibrage non testé par un humain : durée réelle d'une partie, consommation d'eau, nombre de chacals ;
   - `gh` n'est pas installé sur la machine ;
   - les égarés présents à la victoire ne comptent pas dans les survivants.
+
+### Passation #13 — 2026-11-30
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Contexte : après une partie, l'étudiant a demandé un graphisme de jeu 2D vu de dessus et un développement de l'idée, sans changer la base.
+- Travail effectué : tâche 14 (voir la spec).
+  - Graphisme : `dessin.js` (fonctions de contour et d'ombre), `Decor` (sol pré-rendu), tous les `show()` redessinés, nouveau HUD.
+  - Enrichissements :
+    - oiseaux vers la sortie après l'oasis ;
+    - marchand qui partage l'eau ;
+    - `FloatingText extends Vehicle` ;
+    - eau un peu plus douce ;
+    - sortie bien signalée.
+- Fichiers créés / modifiés :
+  - nouveaux : `dessin.js`, `decor.js`, `floatingText.js` ;
+  - redessinés (`show()`) : `guide.js`, `camel.js`, `jackal.js`, `rock.js`, `oasis.js`, `waterSkin.js`, `merchant.js`, `jerboa.js`, `bird.js`, `storm.js`, `trail.js` ;
+  - modifiés : `hud.js`, `game.js`, `stage.js`, `index.html`, `tools/scenarios.mjs`.
+- Raté :
+  - symptôme : un marchand apparaissait sur le guide et donnait son eau tout seul au départ ;
+  - correction : les marchands partent du milieu de la piste ;
+  - trace : `traces/tache-14/ratés/`.
+- Résultats des tests : `npm run verify -- --tache 14` passe (tâches 1 à 11 et 14). Pire cas 60.1 FPS en headless.
+- Prochaines étapes : publication (tâche 11, en attente de l'accord et de l'URL du dépôt), README et vidéo par l'étudiant.

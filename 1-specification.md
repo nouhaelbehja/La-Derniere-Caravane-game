@@ -393,3 +393,35 @@ On peut l'améliorer, mais en gardant la même base et les mêmes principes.
   - lundi 30/11 : tâches 10 et 11 ;
   - mardi 1/12 : README et vidéo, écrits et tournés par l'étudiant.
 - Tâches 12 et 13 abandonnées sauf avance importante.
+
+---
+
+## Tâche 14 — Direction artistique « cartoon vu de dessus » et enrichissements [DONE]
+
+Ajoutée le 2026-11-30 à la demande de l'étudiant, après une première partie jouée.
+Elle ne touche ni aux algorithmes du cours ni aux idées de base.
+
+**Graphisme.** Style des jeux d'action 2D vus de dessus : contours sombres épais, couleurs franches,
+ombres portées. C'est un style de genre, pas la copie d'un jeu précis.
+- Sol de chaque étape dessiné une seule fois hors écran (`Decor`, `createGraphics`) : dunes, rides,
+  cailloux, buissons, cactus ; canyon rouge avec ossements et fissures à l'étape 2.
+- Personnages redessinés :
+  - dromadaires avec selle colorée et sacs (les faibles n'en ont pas) ;
+  - guide, chacals, marchands, oiseaux avec leur ombre au sol ;
+  - oasis avec palmiers.
+- HUD de jeu d'action :
+  - carte d'étape en haut à gauche ;
+  - barre en bas (jauges d'eau et de torche, caravane, touches N / L / V) ;
+  - pastilles d'état ;
+  - sortie signalée par une bande lumineuse et des chevrons.
+
+**Enrichissements.**
+- Après la découverte de l'oasis, la volée part vers la sortie (ou vers l'oasis finale) : même seek,
+  nouvelle cible. Avant, elle se dispersait.
+- Un marchand rencontré sur la piste partage 15 points d'eau, une seule fois (bulle « ! »).
+- `FloatingText extends Vehicle` : « +12 eau », « Égaré ! », « Retrouvé ! », « Perdu… », « −1 eau »
+  (arrive vers un point au-dessus).
+- Consommation d'eau un peu plus douce : 0.3 + 0.04 × dromadaires.
+
+**Critères de test.** Sol pré-rendu à la taille du canvas ; volée à moins de 260 px de la sortie 9 s après
+l'oasis ; marchand +15 une seule fois ; textes animés qui apparaissent puis disparaissent ; pire cas toujours ≥ 30 FPS.

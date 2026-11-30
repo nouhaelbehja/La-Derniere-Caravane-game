@@ -521,6 +521,7 @@ export const scenarios = [
         await g(page, (sur) => {
           game.chacals = [];
           game.stage.outres = []; // pas d'outre ramassée pendant la mesure
+          for (const m of game.stage.marchands) m.aDonne = true; // ni d'eau offerte par un marchand
           const p = game.stage.piste.points[1];
           const x = sur ? p.x : p.x;
           const y = sur ? p.y : p.y + 150;
@@ -720,6 +721,74 @@ export const scenarios = [
       const d = await g(page, () => window.__game.depart);
       await page.mouse.move(d.x, d.y);
       await glisser(page, d.x, d.y, d.x + 300, d.y - 60, 2500);
+    },
+  },
+  {
+    tache: 14,
+    nom: "Graphisme cartoon (sol pré-rendu), oiseaux vers la sortie, marchand qui partage l'eau, textes animés",
+    async run(page, { attendre, verifier }) {
+      // 1) Le sol de l'étape est une image hors écran à la taille du canvas
+      const decor = await g(page, () => ({ w: game.stage.decor.g.width, cw: width }));
+      verifier(decor.w === decor.cw, `le sol doit être pré-rendu à la taille du canvas (${JSON.stringify(decor)})`);
+
+      // 2) Oasis trouvée : la volée s'envole vers la sortie (bord droit)
+      await g(page, () => {
+        for (const o of game.stage.oasis) {
+          o.decouverte = true;
+          o.utilisee = true;
+        }
+      });
+      await attendre(9000);
+      const v = await g(page, () => {
+        const b = game.oiseaux;
+        const cx = b.reduce((a, o) => a + o.pos.x, 0) / b.length;
+        const cy = b.reduce((a, o) => a + o.pos.y, 0) / b.length;
+        return Math.hypot(cx - (width - 60), cy - height / 2);
+      });
+      verifier(v < 260, `après l'oasis, la volée doit montrer la sortie (centre à ${v.toFixed(0)} px de la sortie)`);
+
+      // 3) Le marchand partage 15 points d'eau, une seule fois
+      const avant = await g(page, () => {
+        game.chacals = [];
+        game.eau = 50;
+        for (const x of game.stage.marchands) x.aDonne = false;
+        const m = game.stage.marchands[0];
+        game.guide.pos.set(m.pos.x - 20, m.pos.y);
+        game.setCible(m.pos.x - 20, m.pos.y);
+        return game.eau;
+      });
+      await attendre(200);
+      const apres = await g(page, () => ({ eau: game.eau, donne: game.stage.marchands[0].aDonne }));
+      verifier(apres.donne && apres.eau > avant + 13, `le marchand doit donner de l'eau (${avant} -> ${apres.eau.toFixed(1)})`);
+      await g(page, () => {
+        game.eau = 50;
+      });
+      await attendre(200);
+      const encore = await g(page, () => game.eau);
+      verifier(encore < 51, `le marchand ne donne qu'une fois (eau ${encore.toFixed(1)})`);
+
+      // 4) Une outre ramassée fait apparaître « +12 eau », qui s'efface ensuite
+      await g(page, () => {
+        game.textes = [];
+        game.stage.outres.push(new WaterSkin(game.guide.pos.x, game.guide.pos.y));
+      });
+      await attendre(150);
+      const n1 = await g(page, () => game.textes.map((t) => t.texte));
+      verifier(n1.some((t) => t.includes("+12")), `un texte « +12 eau » doit apparaître (${JSON.stringify(n1)})`);
+      await attendre(2000);
+      const n2 = await g(page, () => game.textes.length);
+      verifier(n2 === 0, `les textes animés doivent disparaître (${n2} restant)`);
+    },
+    async capture(page) {
+      const d = await g(page, () => window.__game.depart);
+      await page.mouse.move(d.x, d.y);
+      await glisser(page, d.x, d.y, d.x + 380, d.y + 30, 3000);
+      await g(page, () => {
+        game.annoncer(game.guide.pos.x + 30, game.guide.pos.y - 20, "+12 eau", "#7fd0ff");
+        game.camels[2].egare = true;
+        game.majVoisins();
+      });
+      await page.waitForTimeout(400);
     },
   },
 ];

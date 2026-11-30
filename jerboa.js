@@ -49,18 +49,18 @@ class Jerboa extends Vehicle {
   show() {
     push();
     translate(this.pos.x, this.pos.y);
+    ombrePortee(10, 6, 2, 3);
     rotate(this.cap);
-    noStroke();
     // Longue queue fine avec un pompon
-    stroke(150, 110, 70);
-    strokeWeight(1);
+    stroke(CONTOUR);
+    strokeWeight(1.5);
     line(-4, 0, -14, 0);
-    noStroke();
-    fill(90, 60, 35);
-    circle(-14, 0, 3);
+    contour(1.5);
+    fill("#3b2414");
+    circle(-14, 0, 4);
     // Corps
-    fill(205, 160, 105);
-    ellipse(0, 0, 9, 7);
+    fill("#e0b47a");
+    ellipse(0, 0, 10, 8);
     pop();
   }
 }

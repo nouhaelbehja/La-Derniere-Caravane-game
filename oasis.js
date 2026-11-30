@@ -35,22 +35,36 @@ class Oasis extends Vehicle {
     }
     push();
     translate(this.pos.x, this.pos.y);
-    noStroke();
     // Herbe autour de l'eau
-    fill(132, 158, 82);
-    ellipse(0, 0, this.r * 2.4, this.r * 1.9);
-    // Eau (plus pâle une fois utilisée)
-    fill(this.utilisee ? color(120, 170, 190) : color(56, 140, 200));
-    ellipse(0, 0, this.r * 1.6, this.r * 1.1);
-    // Trois palmiers vus de dessus
-    for (const [px, py] of [[-this.r * 0.9, -this.r * 0.5], [this.r * 0.8, -this.r * 0.6], [this.r * 0.2, this.r * 0.75]]) {
-      fill(46, 110, 50);
-      for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * TWO_PI;
-        ellipse(px + Math.cos(a) * 7, py + Math.sin(a) * 7, 14, 6);
+    contour(3);
+    fill("#7cbf4f");
+    ellipse(0, 0, this.r * 2.5, this.r * 2);
+    // Eau (plus pâle une fois utilisée), reflets blancs qui ondulent
+    fill(this.utilisee ? "#9cc9dc" : "#3fa7e0");
+    ellipse(0, 0, this.r * 1.6, this.r * 1.15);
+    noFill();
+    stroke(255, 255, 255, 170);
+    strokeWeight(2);
+    const o = Math.sin(frameCount * 0.05) * 3;
+    arc(-this.r * 0.2 + o, -this.r * 0.1, this.r * 0.6, 8, PI + 0.4, TWO_PI - 0.4);
+    arc(this.r * 0.25 - o, this.r * 0.2, this.r * 0.5, 8, PI + 0.4, TWO_PI - 0.4);
+    // Trois palmiers vus de dessus : ombre, palmes contourées, cœur brun
+    for (const [px, py] of [[-this.r * 0.95, -this.r * 0.55], [this.r * 0.85, -this.r * 0.65], [this.r * 0.25, this.r * 0.8]]) {
+      noStroke();
+      fill(60, 35, 15, 55);
+      circle(px + 6, py + 7, 30);
+      contour(2);
+      fill("#2f8f3a");
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * TWO_PI;
+        push();
+        translate(px + Math.cos(a) * 8, py + Math.sin(a) * 8);
+        rotate(a);
+        ellipse(0, 0, 18, 7);
+        pop();
       }
-      fill(110, 80, 40);
-      circle(px, py, 6);
+      fill("#8b5a2b");
+      circle(px, py, 8);
     }
     pop();
   }

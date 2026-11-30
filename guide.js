@@ -38,21 +38,23 @@ class Guide extends Vehicle {
   show() {
     push();
     translate(this.pos.x, this.pos.y);
+    ombrePortee(30, 22);
     rotate(this.cap);
-
     // Bâton de marche, tenu devant à droite
-    stroke(92, 58, 30);
-    strokeWeight(2);
-    line(4, 8, 20, 8);
-
+    traitContoure(2, 10, 22, 10, 3, "#8b5a2b");
     // Cape bleu indigo (vue de dessus) : couleur froide, bien distincte du sable
+    contour(2.5);
+    fill("#3a3fa8");
+    ellipse(-2, 0, 26, 24);
+    // Écharpe rouge sur les épaules
+    fill("#d94a3a");
+    arc(-2, 0, 26, 24, -0.9, 0.9, CHORD);
+    // Tête : turban blanc avec un pan orange
+    fill("#f5efe0");
+    circle(4, 0, 15);
     noStroke();
-    fill(49, 46, 129);
-    ellipse(0, 0, this.r * 2, this.r * 1.7);
-
-    // Tête avec turban blanc, légèrement vers l'avant
-    fill(245, 240, 225);
-    circle(3, 0, this.r);
+    fill("#f0a030");
+    circle(7, -3, 5);
     pop();
 
     if (Vehicle.debug) {

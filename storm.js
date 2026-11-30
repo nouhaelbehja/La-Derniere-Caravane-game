@@ -38,12 +38,25 @@ class Storm extends Vehicle {
     push();
     translate(this.pos.x, this.pos.y);
     noStroke();
-    fill(190, 150, 100, 70);
-    circle(0, 0, this.r * 2);
-    fill(170, 130, 85, 90);
-    circle(0, 0, this.r * 1.3);
-    // Tourbillon : chaque grain tourne autour du centre
-    fill(120, 90, 60, 160);
+    // Nuage de sable en couches, qui tourne lentement
+    const rot = frameCount * 0.01;
+    fill(200, 155, 100, 60);
+    circle(0, 0, this.r * 2.1);
+    fill(185, 140, 90, 70);
+    for (let k = 0; k < 5; k++) {
+      const a = rot + (k / 5) * TWO_PI;
+      ellipse(Math.cos(a) * this.r * 0.45, Math.sin(a) * this.r * 0.45, this.r * 1.1, this.r * 0.8);
+    }
+    // Bras de la spirale (contour sombre en pointillés)
+    noFill();
+    stroke(110, 75, 45, 140);
+    strokeWeight(3);
+    drawingContext.setLineDash([10, 12]);
+    for (let k = 0; k < 3; k++) arc(0, 0, this.r * (0.8 + k * 0.4), this.r * (0.8 + k * 0.4), rot * 2 + k, rot * 2 + k + PI);
+    drawingContext.setLineDash([]);
+    // Tourbillon de grains
+    noStroke();
+    fill(110, 80, 50, 170);
     for (const g of this.grains) {
       g.a += g.v;
       circle(Math.cos(g.a) * g.d, Math.sin(g.a) * g.d, g.t);

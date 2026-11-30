@@ -6,6 +6,7 @@ class Merchant extends Vehicle {
     super(x, y, 2, 0.15);
     this.r = 9;
     this.pathMaxLength = 0;
+    this.aDonne = false; // il partage son eau une seule fois avec le guide
   }
 
   applyBehaviors(piste, marchands, rochers) {
@@ -35,16 +36,22 @@ class Merchant extends Vehicle {
   show() {
     push();
     translate(this.pos.x, this.pos.y);
+    ombrePortee(34, 16);
     rotate(this.cap);
-    noStroke();
-    // Âne gris qui marche derrière
-    fill(130, 125, 120);
-    ellipse(-14, 0, 16, 8);
+    // Âne gris avec ses sacoches, derrière le marchand
+    contour(2);
+    fill("#9a948d");
+    ellipse(-15, 0, 20, 10);
+    fill("#c0392b");
+    rect(-19, -7, 7, 4, 1);
+    rect(-19, 3, 7, 4, 1);
     // Marchand : robe blanche, turban orange
-    fill(240, 235, 220);
-    ellipse(0, 0, 14, 12);
-    fill(230, 140, 40);
-    circle(1, 0, 7);
+    fill("#f4efe2");
+    ellipse(0, 0, 16, 14);
+    fill("#e8902a");
+    circle(2, 0, 8);
     pop();
+    // Bulle jaune « ! » : il a de l'eau à partager
+    if (!this.aDonne) bulle(this.pos.x, this.pos.y - 18, "!", "#ffd23f");
   }
 }

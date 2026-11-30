@@ -29,6 +29,8 @@ class Stage {
 
     const w = width;
     const h = height;
+    // Sol dessiné une seule fois (image hors écran)
+    this.decor = new Decor(numero, w, h);
     if (numero === 1) {
       this.ajouterRochers([
         [0.42, 0.22, 30], [0.5, 0.78, 34], [0.66, 0.3, 26], [0.78, 0.68, 32], [0.9, 0.2, 24],
@@ -61,8 +63,11 @@ class Stage {
   creerPiste(liste, w, h) {
     this.piste = new Trail(liste.map(([fx, fy]) => createVector(fx * w, fy * h)));
     const p = this.piste.points;
-    this.marchands.push(new Merchant(p[0].x + 10, p[0].y));
+    // Les marchands partent du milieu de la piste : le joueur doit aller à leur
+    // rencontre (au départ, l'un d'eux passait sur le guide et donnait son eau
+    // tout seul ; trace : traces/tache-14/ratés/)
     this.marchands.push(new Merchant(p[1].x, p[1].y));
+    this.marchands.push(new Merchant(p[2].x, p[2].y));
     for (let i = 0; i < 5; i++) this.gerboises.push(new Jerboa(random(0.2, 0.95) * w, random(0.1, 0.9) * h));
   }
 
@@ -97,7 +102,13 @@ class Stage {
     }
   }
 
+  // Libère l'image du sol quand on quitte l'étape
+  liberer() {
+    this.decor.liberer();
+  }
+
   show(guide) {
+    this.decor.show();
     if (this.piste) this.piste.show();
     for (const o of this.oasis) o.show(guide);
     if (this.oasisFinale) this.oasisFinale.show(guide);

@@ -11,6 +11,8 @@ class Camel extends Vehicle {
     this.faible = faible;
     this.vitesseNormale = this.maxSpeed;
     this.egare = false; // paniqué, hors de la caravane (décision D6)
+    // Couleur de la selle (pure décoration), tirée une seule fois
+    this.couleurSelle = random(["#c0392b", "#2e86c1", "#27ae60", "#8e44ad", "#e67e22"]);
     this.r = faible ? 8 : 10;
     this.pathMaxLength = 0; // pas de traînée : 30 dromadaires = 30 copies de vecteur en moins par frame
     this.etat = "arrive+separate";
@@ -157,37 +159,40 @@ class Camel extends Vehicle {
   }
 
   show(s) {
+    const corps = this.enContact ? "#c4472f" : this.faible ? "#e3c48f" : "#b9824a";
     push();
     translate(this.pos.x, this.pos.y);
+    ombrePortee(this.r * 3, this.r * 1.8);
     rotate(this.cap);
     // Cou et tête (vers l'avant)
-    stroke(120, 72, 34);
-    strokeWeight(4);
-    line(8, 0, 16, 0);
+    traitContoure(8, 0, 17, 0, 4, corps);
+    contour(2);
+    fill(corps);
+    ellipse(20, 0, 10, 7);
+    // Oreilles
     noStroke();
-    fill(120, 72, 34);
-    ellipse(18, 0, 8, 6);
-    // Corps (vue de dessus) brun chaud, plus sombre que le sable ;
-    // beige clair si faible ; rouge quand il cogne un rocher
-    if (this.enContact) fill(185, 60, 40);
-    else if (this.faible) fill(214, 170, 110);
-    else fill(150, 96, 48);
-    ellipse(0, 0, this.r * 2.4, this.r * 1.3);
+    fill(CONTOUR);
+    circle(18, -3, 3);
+    circle(18, 3, 3);
+    // Corps
+    contour(2.5);
+    fill(corps);
+    ellipse(0, 0, this.r * 2.5, this.r * 1.45);
+    if (!this.faible) {
+      // Sacs de chargement de chaque côté + selle colorée sur la bosse
+      fill("#8b5a2b");
+      rect(-7, -this.r * 0.95, 9, 6, 2);
+      rect(-7, this.r * 0.95 - 6, 9, 6, 2);
+      fill(this.couleurSelle);
+      rect(-6, -this.r * 0.6, 10, this.r * 1.2, 3);
+    }
     // Bosse
-    fill(110, 66, 30);
-    circle(-1, 0, this.r * 0.9);
+    noStroke();
+    fill(255, 255, 255, 60);
+    circle(-2, -2, this.r * 0.6);
     pop();
 
-    if (this.egare) {
-      // Point d'exclamation rouge : « venez me chercher »
-      push();
-      noStroke();
-      fill(200, 30, 30);
-      textSize(16);
-      textAlign(CENTER, BOTTOM);
-      text("!", this.pos.x, this.pos.y - 10);
-      pop();
-    }
+    if (this.egare) bulle(this.pos.x, this.pos.y - 18, "!", "#ff5a4a");
 
     if (Vehicle.debug) {
       push();

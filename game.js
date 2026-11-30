@@ -74,6 +74,7 @@ class Game {
     this.temps = 0; // secondes de voyage (pour le score)
     this.lumieres = [];
     this.scoreFinal = null;
+    this.textes = []; // textes flottants (FloatingText)
 
     this.formation.setMode("N");
     this.chargerEtape(1, false);
@@ -105,6 +106,7 @@ class Game {
       this.perdus += egares;
       this.camels = this.camels.filter((c) => !c.egare);
     }
+    if (this.stage) this.stage.liberer();
     this.stage = new Stage(numero);
     // Bandeau du titre de l'étape pendant 3 s
     this.bandeau = { texte: this.stage.titre, fin: millis() + 3000 };
@@ -184,6 +186,11 @@ class Game {
     return true;
   }
 
+  // Petit texte animé qui monte au-dessus d'un événement (+12 eau, Égaré !...)
+  annoncer(x, y, texte, couleur) {
+    this.textes.push(new FloatingText(x, y - 14, texte, couleur));
+  }
+
   setCible(x, y) {
     // La cible reste dans le canvas, même si la souris en sort
     this.cible.set(constrain(x, 0, width), constrain(y, 0, height));
@@ -245,6 +252,7 @@ class Game {
       this.chocs += c.chocs - avant;
       // Un choc blesse le dromadaire : 1 point d'eau pour le soigner
       this.eau -= c.chocs - avant;
+      if (c.chocs > avant) this.annoncer(c.pos.x, c.pos.y, "−1 eau", "#ff7a6a");
     }
 
     // Dromadaires égarés : ils errent, et reviennent si le guide passe à moins de 60 px
@@ -257,6 +265,7 @@ class Game {
       if (this.estProche(c, g, 60)) {
         c.egare = false;
         troupeauChange = true;
+        this.annoncer(c.pos.x, c.pos.y, "Retrouvé !", "#7be07b");
       }
     }
 
@@ -276,9 +285,11 @@ class Game {
           this.camels.splice(this.camels.indexOf(c), 1);
           this.perdus++;
           j.repos = 240; // 4 s repu
+          this.annoncer(c.pos.x, c.pos.y, "Perdu…", "#ff5a4a");
         } else {
           c.egare = true;
           j.repos = 150; // 2.5 s : il s'éloigne
+          this.annoncer(c.pos.x, c.pos.y, "Égaré !", "#ff9a4a");
         }
         j.cible = null;
         troupeauChange = true;
@@ -312,6 +323,12 @@ class Game {
     for (const m of st.marchands) {
       m.applyBehaviors(st.piste, st.marchands, st.rochers);
       m.update();
+      // Rencontre : le marchand partage 15 points d'eau, une seule fois
+      if (!m.aDonne && this.stage.numero !== 0 && this.estProche(g, m, 45)) {
+        m.aDonne = true;
+        this.eau = Math.min(100, this.eau + 15);
+        this.annoncer(m.pos.x, m.pos.y, "+15 eau (marchand)", "#7fd0ff");
+      }
     }
     for (const j of st.gerboises) {
       j.applyBehaviors(this.voisins);
@@ -319,16 +336,19 @@ class Game {
       j.edges();
     }
 
-    // Volée d'oiseaux au-dessus de l'oasis cachée
+    // Volée d'oiseaux au-dessus de l'oasis cachée. Une fois l'oasis trouvée,
+    // la volée s'envole vers la suite du voyage (sortie ou oasis finale) :
+    // le joueur continue à « lire la nature » au lieu de voir la volée se disperser.
     this.ajusterOiseaux();
-    const cibleOiseaux = this.stage.oasisCachee();
+    const cibleOiseaux = this.cibleDesOiseaux();
     for (const b of this.oiseaux) {
-      b.applyBehaviors(this.oiseaux, cibleOiseaux ? cibleOiseaux.pos : null, g, this.s);
+      b.applyBehaviors(this.oiseaux, cibleOiseaux, g, this.s);
       b.update();
       b.edges();
     }
 
     this.gererEau(dt);
+    this.animerTextes();
     if (this.stage.numero !== 0) this.temps += dt;
     this.gererSortie();
 
@@ -339,6 +359,17 @@ class Game {
     for (const c of this.suiveurs) if (c.ecart2 > 150 * 150) this.distances++;
   }
 
+  // Cible de la volée : l'oasis cachée, sinon la sortie (étapes 1, 2) ou l'oasis finale (3)
+  cibleDesOiseaux() {
+    const o = this.stage.oasisCachee();
+    if (o) return o.pos;
+    if (this.stage.oasisFinale) return this.stage.oasisFinale.pos;
+    if (this.stage.numero === 0) return null;
+    if (!this.pointSortie) this.pointSortie = createVector(0, 0);
+    this.pointSortie.set(width - 60, height / 2);
+    return this.pointSortie;
+  }
+
   // Eau : consommation, outres, oasis, défaite
   gererEau(dt) {
     if (this.stage.numero === 0) return; // pas de soif dans le bac à sable
@@ -347,9 +378,10 @@ class Game {
 
     // Consommation en % par seconde : une base + un coût par dromadaire,
     // multipliée par la formation (V × 1.3). Avec 12 dromadaires en N :
-    // 0.35 + 0.045 × 12 ≈ 0.9 %/s, soit environ 110 s sans boire.
+    // 0.3 + 0.04 × 12 ≈ 0.78 %/s, soit environ 130 s sans boire
+    // (0.9 %/s au départ : trop dur pour une première partie, retour de jeu).
     // Sur l'ancienne piste, le sable est tassé : consommation × 0.7.
-    const conso = (0.35 + 0.045 * this.suiveurs.length) * Formation.FACTEUR_EAU[mode] * (this.surPiste ? 0.7 : 1);
+    const conso = (0.3 + 0.04 * this.suiveurs.length) * Formation.FACTEUR_EAU[mode] * (this.surPiste ? 0.7 : 1);
     this.eau -= conso * dt;
 
     // Outres : le guide les ramasse à 22 px, un dromadaire à 32 px en
@@ -358,6 +390,7 @@ class Game {
     const outres = this.stage.outres;
     for (let i = outres.length - 1; i >= 0; i--) {
       if (this.estProche(g, outres[i], 22) || this.suiveurs.some((c) => this.estProche(c, outres[i], rayonCamel))) {
+        this.annoncer(outres[i].pos.x, outres[i].pos.y, `+${WaterSkin.GAIN} eau`, "#7fd0ff");
         outres.splice(i, 1);
         this.eau += WaterSkin.GAIN;
       }
@@ -369,6 +402,7 @@ class Game {
         o.decouverte = true;
         o.utilisee = true;
         this.eau = 100;
+        this.annoncer(o.pos.x, o.pos.y - o.r, "Oasis : eau pleine !", "#7fd0ff");
       }
     }
 
@@ -392,6 +426,15 @@ class Game {
   }
 
   // Animation de victoire : arrive des dromadaires et des points lumineux
+  // Textes flottants : arrive vers le haut, puis retirés quand ils sont effacés
+  animerTextes() {
+    for (const t of this.textes) {
+      t.applyBehaviors();
+      t.update();
+    }
+    this.textes = this.textes.filter((t) => !t.fini);
+  }
+
   animerArrivee() {
     for (let i = 0; i < this.suiveurs.length; i++) {
       const c = this.suiveurs[i];
@@ -444,6 +487,7 @@ class Game {
     if (nuit && this.stage.oasisFinale) this.stage.oasisFinale.show(this.guide);
     if (nuit) for (const j of this.chacals) j.showYeux();
     for (const l of this.lumieres) l.show();
+    for (const t of this.textes) t.show();
     this.dessinerSortie();
   }
 
@@ -472,16 +516,32 @@ class Game {
     }
   }
 
-  // Flèche de sortie sur le bord droit (étapes 1 et 2)
+  // Sortie bien visible sur le bord droit (étapes 1 et 2) : bande lumineuse,
+  // chevrons qui avancent et panneau « SORTIE »
   dessinerSortie() {
     const n = this.stage.numero;
     if (n !== 1 && n !== 2) return;
     push();
     noStroke();
-    fill(255, 244, 220, 200);
-    textAlign(RIGHT, CENTER);
-    textSize(16);
-    text("Sortie →", width - 8, height - 20);
+    for (let k = 0; k < 6; k++) {
+      fill(120, 230, 120, 18 + k * 10);
+      rect(width - 36 + k * 6, 0, 6, height);
+    }
+    const dec = (frameCount * 0.6) % 24;
+    contour(2.5);
+    fill("#7be07b");
+    for (let k = 0; k < 3; k++) {
+      const x = width - 70 + k * 18 + dec * 0.4;
+      triangle(x, height / 2 - 14, x + 12, height / 2, x, height / 2 + 14);
+    }
+    fill(43, 29, 18, 225);
+    rect(width - 120, height / 2 - 52, 100, 28, 8);
+    noStroke();
+    fill("#7be07b");
+    textStyle(BOLD);
+    textSize(15);
+    textAlign(CENTER, CENTER);
+    text("SORTIE →", width - 70, height / 2 - 38);
     pop();
   }
 }

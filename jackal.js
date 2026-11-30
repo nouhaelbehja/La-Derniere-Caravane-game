@@ -128,23 +128,24 @@ class Jackal extends Vehicle {
   show() {
     push();
     translate(this.pos.x, this.pos.y);
+    ombrePortee(28, 14);
     rotate(this.cap);
-    noStroke();
-    // Queue
-    fill(120, 100, 70);
-    ellipse(-14, 0, 12, 4);
+    // Queue touffue
+    traitContoure(-8, 0, -19, 2, 4, "#8a7048");
     // Corps fin gris-jaune
-    fill(160, 140, 100);
-    ellipse(0, 0, 22, 10);
+    contour(2.2);
+    fill("#b39a68");
+    ellipse(0, 0, 24, 11);
     // Tête et oreilles pointues
-    fill(140, 120, 85);
-    ellipse(11, 0, 9, 8);
-    triangle(10, -3, 13, -8, 15, -2);
-    triangle(10, 3, 13, 8, 15, 2);
-    // Yeux qui brillent (visibles la nuit)
+    fill("#a08455");
+    ellipse(12, 0, 11, 9);
+    triangle(10, -3, 13, -10, 16, -3);
+    triangle(10, 3, 13, 10, 16, 3);
+    // Yeux jaunes
+    noStroke();
     fill(250, 220, 80);
-    circle(14, -2, 2.5);
-    circle(14, 2, 2.5);
+    circle(15, -2, 2.8);
+    circle(15, 2, 2.8);
     pop();
 
     if (Vehicle.debug) {

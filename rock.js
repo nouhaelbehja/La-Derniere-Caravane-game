@@ -21,16 +21,25 @@ class Rock extends Vehicle {
   show() {
     push();
     translate(this.pos.x, this.pos.y);
-    stroke(70, 55, 45);
-    strokeWeight(2);
-    fill(128, 106, 88);
+    // Ombre portée décalée (lumière en haut à gauche)
+    noStroke();
+    fill(60, 35, 15, 60);
+    beginShape();
+    for (const p of this.contour) vertex(p.x + 6, p.y + 7);
+    endShape(CLOSE);
+    // Bloc de pierre
+    contour(3);
+    fill("#9b8573");
     beginShape();
     for (const p of this.contour) vertex(p.x, p.y);
     endShape(CLOSE);
-    // Reflet clair pour le relief
+    // Face éclairée et fissure
     noStroke();
-    fill(160, 138, 118);
-    ellipse(-this.r * 0.25, -this.r * 0.25, this.r * 0.8, this.r * 0.55);
+    fill("#c2ad98");
+    ellipse(-this.r * 0.25, -this.r * 0.28, this.r * 0.9, this.r * 0.6);
+    stroke("#6e5a49");
+    strokeWeight(2);
+    line(this.r * 0.1, this.r * 0.05, this.r * 0.45, this.r * 0.35);
     pop();
 
     if (Vehicle.debug) {

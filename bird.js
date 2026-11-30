@@ -49,16 +49,20 @@ class Bird extends Vehicle {
 
   show(nuit = false) {
     push();
+    // Ombre au sol, loin sous l'oiseau : il vole
+    noStroke();
+    fill(60, 35, 15, nuit ? 0 : 40);
+    ellipse(this.pos.x + 10, this.pos.y + 18, 9, 5);
     translate(this.pos.x, this.pos.y);
     rotate(this.vel.heading());
-    // Silhouette en « V » vue de dessus : ailes sombres le jour, pâles la nuit
-    // (sous la lune), pour que le joueur puisse toujours les lire
-    if (nuit) stroke(225, 225, 240);
-    else stroke(55, 40, 35);
-    strokeWeight(2);
-    noFill();
-    line(0, 0, -6, -5);
-    line(0, 0, -6, 5);
+    // Silhouette contourée : corps et deux ailes ; pâle la nuit (sous la lune)
+    // pour que le joueur puisse toujours les lire
+    stroke(nuit ? "#e8e8f5" : CONTOUR);
+    strokeWeight(1.5);
+    fill(nuit ? "#b8b8d0" : "#5a4a42");
+    triangle(-2, 0, -8, -8, -5, 0);
+    triangle(-2, 0, -8, 8, -5, 0);
+    ellipse(0, 0, 8, 4);
     pop();
     if (Vehicle.debug) {
       push();

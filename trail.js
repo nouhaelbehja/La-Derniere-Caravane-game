@@ -32,8 +32,13 @@ class Trail {
     push();
     noFill();
     strokeJoin(ROUND);
-    // Sable tassé, un peu plus sombre que le désert
-    stroke(196, 160, 104, 200);
+    // Bords sombres, puis sable tassé, plus clair que le désert
+    stroke(120, 80, 45, 120);
+    strokeWeight(this.radius * 2 + 6);
+    beginShape();
+    for (const p of this.points) vertex(p.x, p.y);
+    endShape();
+    stroke(238, 205, 150);
     strokeWeight(this.radius * 2);
     beginShape();
     for (const p of this.points) vertex(p.x, p.y);

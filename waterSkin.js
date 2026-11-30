@@ -13,14 +13,22 @@ class WaterSkin extends Vehicle {
   show() {
     push();
     translate(this.pos.x, this.pos.y);
-    noStroke();
-    fill(120, 80, 40);
-    ellipse(0, 0, 16, 11);
-    fill(80, 50, 25);
-    rect(6, -2, 5, 4, 1); // goulot
-    // Reflet bleu pour signaler l'eau
-    fill(90, 160, 220);
-    circle(-2, -1, 4);
+    ombrePortee(18, 9, 2, 5);
+    // Outre en cuir contourée
+    contour(2);
+    fill("#a0662d");
+    ellipse(0, 0, 18, 12);
+    fill("#7a4a1e");
+    rect(7, -3, 6, 6, 2); // goulot
+    // Goutte bleue qui flotte au-dessus pour signaler l'eau
+    const b = Math.sin(frameCount * 0.08) * 2;
+    fill("#4fb3f0");
+    contour(1.5);
+    beginShape();
+    vertex(0, -20 + b);
+    bezierVertex(5, -14 + b, 5, -10 + b, 0, -10 + b);
+    bezierVertex(-5, -10 + b, -5, -14 + b, 0, -20 + b);
+    endShape(CLOSE);
     pop();
   }
 }

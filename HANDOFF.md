@@ -179,3 +179,18 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
   - Traces : `traces/tache-07/ratés/`.
 - Résultats des tests : `npm run verify -- --tache 7` passe. Tâches 1 à 7 OK, 60.2 FPS en headless.
 - Prochaines étapes : tâche 8 (piste, marchands, gerboises).
+
+### Passation #9 — 2026-11-30
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Travail effectué : tâche 8.
+  - `Trail` : piste ouverte (`closed = false`) avec un test « sur la piste » par projection sur les segments.
+  - MODIF `Vehicle.follow()` : chemin ouvert, n − 1 segments, pas de rebouclage.
+  - `Merchant` : follow × 2 + separate × 1.2 (poids 5-3 du prof) + avoid × 3 ; il repart du début en fin de piste.
+  - `Jerboa` : wander × 0.5, flee × 2 de la menace la plus proche à moins de 90 px, boundaries × 3.
+  - Guide sur la piste : eau × 0.7.
+- Fichiers créés / modifiés :
+  - nouveaux : `trail.js`, `merchant.js`, `jerboa.js` ;
+  - modifiés : `vehicle.js`, `stage.js`, `game.js`, `hud.js`, `sketch.js`, `index.html`, `tools/scenarios.mjs`.
+- Raté (dans le test) : l'utilitaire `g()` de `scenarios.mjs` ne transmettait pas l'argument à `page.evaluate`, donc les deux mesures se faisaient hors piste. Corrigé.
+- Résultats des tests : `npm run verify -- --tache 8` passe. Tâches 1 à 8 OK, 60.0 FPS en headless.
+- Prochaines étapes : tâche 9 (tempête, 3 étapes, jour et nuit).

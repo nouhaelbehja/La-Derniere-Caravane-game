@@ -523,9 +523,16 @@ class Vehicle {
     let target = null;
     let worldRecord = Infinity;
 
-    for (let i = 0; i < path.points.length; i++) {
+    // MODIF chemin ouvert : le chemin du prof est un circuit fermé (le dernier
+    // point est relié au premier par le modulo). Une piste du désert va d'un
+    // bord à l'autre : avec path.closed === false, on ne parcourt que les
+    // n − 1 vrais segments et on ne reboucle pas après le dernier.
+    const n = path.points.length;
+    const ouvert = path.closed === false;
+    const nbSegments = ouvert ? n - 1 : n;
+    for (let i = 0; i < nbSegments; i++) {
       let a = path.points[i];
-      let b = path.points[(i + 1) % path.points.length];
+      let b = path.points[(i + 1) % n];
       let normalPoint = findProjection(predictpos, a, b);
       let dir = p5.Vector.sub(b, a);
 
@@ -536,8 +543,10 @@ class Vehicle {
         normalPoint.y > max(a.y, b.y)
       ) {
         normalPoint = b.copy();
-        a = path.points[(i + 1) % path.points.length];
-        b = path.points[(i + 2) % path.points.length];
+        // MODIF chemin ouvert : après le dernier segment, on garde sa direction
+        const iA = ouvert ? Math.min(i + 1, n - 2) : (i + 1) % n;
+        a = path.points[iA];
+        b = path.points[ouvert ? iA + 1 : (i + 2) % n];
         dir = p5.Vector.sub(b, a);
       }
 

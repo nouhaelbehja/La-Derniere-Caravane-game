@@ -23,6 +23,7 @@ class Game {
     this.nbCamelsDepart = this.s.nbCamels;
     this.chocs = 0;
     this.distances = 0;
+    this.surPiste = false;
     this.bacASable = false;
 
     // Valeurs du HUD encore fixes : l'eau, la torche et le score
@@ -237,6 +238,19 @@ class Game {
       this.raisonDefaite = "Tous les dromadaires sont perdus.";
     }
 
+    // Ancienne piste : marchands (follow) et gerboises (wander / flee)
+    const st = this.stage;
+    this.surPiste = st.piste !== null && st.piste.contient(g.pos);
+    for (const m of st.marchands) {
+      m.applyBehaviors(st.piste, st.marchands, st.rochers);
+      m.update();
+    }
+    for (const j of st.gerboises) {
+      j.applyBehaviors(this.voisins);
+      j.update();
+      j.edges();
+    }
+
     // Volée d'oiseaux au-dessus de l'oasis cachée
     this.ajusterOiseaux();
     const cibleOiseaux = this.stage.oasisCachee();
@@ -264,7 +278,8 @@ class Game {
     // Consommation en % par seconde : une base + un coût par dromadaire,
     // multipliée par la formation (V × 1.3). Avec 12 dromadaires en N :
     // 0.35 + 0.045 × 12 ≈ 0.9 %/s, soit environ 110 s sans boire.
-    const conso = (0.35 + 0.045 * this.suiveurs.length) * Formation.FACTEUR_EAU[mode];
+    // Sur l'ancienne piste, le sable est tassé : consommation × 0.7.
+    const conso = (0.35 + 0.045 * this.suiveurs.length) * Formation.FACTEUR_EAU[mode] * (this.surPiste ? 0.7 : 1);
     this.eau -= conso * dt;
 
     // Outres : le guide les ramasse à 22 px, un dromadaire à 32 px en
@@ -313,6 +328,8 @@ class Game {
       pop();
     }
     this.formation.show(this.s, this.guide, this.suiveurs);
+    for (const m of this.stage.marchands) m.show();
+    for (const j of this.stage.gerboises) j.show();
     for (const c of this.camels) c.show(this.s);
     for (const j of this.chacals) j.show();
     if (this.torcheActive) {

@@ -20,6 +20,9 @@ class Stage {
     this.oasis = []; // oasis cachées (la volée d'oiseaux tourne au-dessus)
     this.outres = []; // outres d'eau à ramasser
     this.nbChacals = { 0: 0, 1: 0, 2: 3, 3: 4 }[numero];
+    this.piste = null; // ancienne piste (suivie par les marchands)
+    this.marchands = [];
+    this.gerboises = [];
 
     const w = width;
     const h = height;
@@ -29,11 +32,14 @@ class Stage {
       ], w, h);
       this.oasis.push(new Oasis(0.62 * w, 0.84 * h));
       this.ajouterOutres([[0.3, 0.3], [0.32, 0.7], [0.55, 0.5], [0.7, 0.55], [0.85, 0.42]], w, h);
+      this.creerPiste([[0, 0.5], [0.2, 0.56], [0.4, 0.43], [0.6, 0.5], [0.8, 0.38], [1, 0.45]], w, h);
     } else if (numero === 2) {
       this.construireGorge(0.45 * w, 0.65 * w, h / 2, w, h);
       this.ajouterRochers([[0.25, 0.25, 28], [0.25, 0.78, 26], [0.82, 0.3, 30], [0.85, 0.75, 26]], w, h);
       this.oasis.push(new Oasis(0.9 * w, 0.14 * h));
       this.ajouterOutres([[0.3, 0.5], [0.38, 0.2], [0.38, 0.82], [0.75, 0.5], [0.72, 0.85]], w, h);
+      // La piste passe par la gorge : c'est le seul passage
+      this.creerPiste([[0, 0.5], [0.3, 0.5], [0.45, 0.5], [0.65, 0.5], [0.8, 0.56], [1, 0.5]], w, h);
     } else if (numero === 3) {
       this.ajouterRochers([
         [0.35, 0.3, 28], [0.4, 0.72, 32], [0.58, 0.45, 26], [0.7, 0.18, 30], [0.72, 0.8, 28],
@@ -42,7 +48,18 @@ class Stage {
       // Oasis d'arrivée, toujours visible, au bout du voyage
       this.oasisFinale = new Oasis(0.93 * w, 0.5 * h, true);
       this.ajouterOutres([[0.25, 0.5], [0.48, 0.55], [0.62, 0.7], [0.8, 0.35]], w, h);
+      // La piste s'efface dans les dunes à mi-chemin : la fin du voyage se fait sans elle
+      this.creerPiste([[0, 0.5], [0.2, 0.62], [0.5, 0.58]], w, h);
     }
+  }
+
+  // Piste + 2 marchands qui la suivent + 5 gerboises dans le sable
+  creerPiste(liste, w, h) {
+    this.piste = new Trail(liste.map(([fx, fy]) => createVector(fx * w, fy * h)));
+    const p = this.piste.points;
+    this.marchands.push(new Merchant(p[0].x + 10, p[0].y));
+    this.marchands.push(new Merchant(p[1].x, p[1].y));
+    for (let i = 0; i < 5; i++) this.gerboises.push(new Jerboa(random(0.2, 0.95) * w, random(0.1, 0.9) * h));
   }
 
   ajouterOutres(liste, w, h) {
@@ -77,6 +94,7 @@ class Stage {
   }
 
   show(guide) {
+    if (this.piste) this.piste.show();
     for (const o of this.oasis) o.show(guide);
     if (this.oasisFinale) this.oasisFinale.show(guide);
     for (const o of this.outres) o.show();

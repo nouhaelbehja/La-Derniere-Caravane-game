@@ -9,6 +9,7 @@ class Hud {
       game.stage.titre,
       `Formation : ${game.nomFormation()}`,
       `   ${game.resumeFormation()}`,
+      game.surPiste ? "Sur l'ancienne piste : eau −30 %" : "Hors piste",
       `Chocs contre les rochers : ${game.chocs}`,
       `Dromadaires distancés : ${game.distances}`,
       `Score : ${game.score}`,

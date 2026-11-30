@@ -182,6 +182,16 @@ window.__game = {
   get chacals() {
     return game.chacals.map((j) => ({ x: j.pos.x, y: j.pos.y, etat: j.etat, cible: j.cible ? { x: j.cible.pos.x, y: j.cible.pos.y } : null }));
   },
+  get surPiste() {
+    return game.surPiste;
+  },
+  get marchands() {
+    const p = game.stage.piste;
+    return game.stage.marchands.map((m) => ({ x: m.pos.x, y: m.pos.y, surPiste: p ? p.contient(m.pos) : false }));
+  },
+  get gerboises() {
+    return game.stage.gerboises.map((j) => ({ x: j.pos.x, y: j.pos.y }));
+  },
   get torche() {
     return { niveau: game.torche, active: game.torcheActive };
   },

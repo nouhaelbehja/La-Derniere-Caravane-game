@@ -15,7 +15,7 @@ async function glisser(page, x0, y0, x1, y1, dureeMs) {
   }
 }
 
-const g = (page, expr) => page.evaluate(expr);
+const g = (page, expr, arg) => page.evaluate(expr, arg);
 
 // Passe dans le bac à sable (étape 0, sans rochers)
 async function bacASable(page) {
@@ -458,6 +458,71 @@ export const scenarios = [
       await page.mouse.move(d.x, d.y);
       await glisser(page, d.x, d.y, d.x + 150, d.y - 40, 1500);
       await page.waitForTimeout(3500);
+    },
+  },
+  {
+    tache: 8,
+    nom: "Ancienne piste : marchands en follow, gerboises qui fuient, eau économisée sur la piste",
+    async run(page, { attendre, verifier }) {
+      // 1) Les marchands restent sur la piste (rayon + 10 px) au moins 90 % du temps
+      let sur = 0;
+      let total = 0;
+      for (let i = 0; i < 50; i++) {
+        await attendre(200);
+        const ok = await g(page, () => {
+          const p = game.stage.piste;
+          const large = new Trail(p.points, p.radius + 10);
+          return game.stage.marchands.map((m) => large.contient(m.pos));
+        });
+        for (const x of ok) {
+          total++;
+          if (x) sur++;
+        }
+      }
+      verifier(sur / total >= 0.9, `marchands sur la piste ${((100 * sur) / total).toFixed(0)} % du temps (min 90 %)`);
+
+      // 2) Une gerboise s'éloigne quand le guide s'approche
+      const r = await g(page, () => {
+        const j = game.stage.gerboises[0];
+        const x = j.pos.x - 50;
+        const y = j.pos.y;
+        game.guide.pos.set(x, y);
+        game.setCible(x, y);
+        return { d0: 50 };
+      });
+      await attendre(700);
+      const d1 = await g(page, () => {
+        const j = game.stage.gerboises[0];
+        return Math.hypot(j.pos.x - game.guide.pos.x, j.pos.y - game.guide.pos.y);
+      });
+      verifier(d1 > r.d0, `la gerboise doit fuir le guide (50 -> ${d1.toFixed(0)} px)`);
+
+      // 3) Consommation d'eau sur la piste ≈ 0.7 × hors piste
+      async function conso(surLaPiste) {
+        await g(page, (sur) => {
+          game.chacals = [];
+          game.stage.outres = []; // pas d'outre ramassée pendant la mesure
+          const p = game.stage.piste.points[1];
+          const x = sur ? p.x : p.x;
+          const y = sur ? p.y : p.y + 150;
+          game.guide.pos.set(x, y);
+          game.setCible(x, y);
+          game.eau = 80;
+        }, surLaPiste);
+        await attendre(200);
+        const e0 = await g(page, () => ({ eau: game.eau, t: millis(), piste: game.surPiste }));
+        await attendre(2000);
+        const e1 = await g(page, () => ({ eau: game.eau, t: millis(), piste: game.surPiste }));
+        return { taux: (e0.eau - e1.eau) / (e1.t - e0.t), piste: e1.piste };
+      }
+      const surP = await conso(true);
+      const horsP = await conso(false);
+      verifier(surP.piste && !horsP.piste, `le guide doit être détecté sur puis hors de la piste (${JSON.stringify({ surP, horsP })})`);
+      const ratio = surP.taux / horsP.taux;
+      verifier(ratio > 0.6 && ratio < 0.8, `consommation sur la piste / hors piste = ${ratio.toFixed(2)} (attendu ≈ 0.7)`);
+    },
+    async capture(page) {
+      await page.waitForTimeout(3000);
     },
   },
 ];

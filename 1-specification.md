@@ -243,7 +243,7 @@ Rayon de la torche (40–250, pas 10, défaut 120).
 
 ---
 
-## Tâche 8 — Ancienne piste (`follow`), marchands, gerboises [CURRENT]
+## Tâche 8 — Ancienne piste (`follow`), marchands, gerboises [DONE]
 
 **Classes.**
 - `Trail` (`trail.js`) : chemin ouvert à plusieurs segments. Ce n'est pas un `Vehicle`, car le chemin est fixe et
@@ -264,7 +264,7 @@ Rayon de la torche (40–250, pas 10, défaut 120).
 
 ---
 
-## Tâche 9 — Tempête, 3 étapes, jour et nuit [TODO]
+## Tâche 9 — Tempête, 3 étapes, jour et nuit [CURRENT]
 
 **Tempête.** `Storm extends Vehicle` (`storm.js`) : grand obstacle mobile en `wander` lent.
 - Les dromadaires y entrent avec un risque de devenir égarés.

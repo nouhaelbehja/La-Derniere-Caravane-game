@@ -43,7 +43,7 @@ class Formation {
   }
 
   // Calcule les points de référence autour du guide, une fois par frame.
-  update(guide, nbCamels, s) {
+  update(guide, nbCamels, s, nbFaibles = 0) {
     // Direction du guide : son cap (reste valable quand il est arrêté)
     const fx = Math.cos(guide.cap);
     const fy = Math.sin(guide.cap);
@@ -53,19 +53,27 @@ class Formation {
     // N — cercle DEVANT le guide (zone à fuir), à la même distance devant
     this.centreDevant.set(guide.pos.x + fx * s.distDerriere, guide.pos.y + fy * s.distDerriere);
 
-    if (this.mode === "V") this.calculerPlacesV(guide, nbCamels, fx, fy, s);
+    if (this.mode === "V") this.calculerPlacesV(guide, nbCamels, fx, fy, s, nbFaibles);
   }
 
   // V — même calcul que CockroachLeader.getFormationSlot() (3-Arrival) :
   // place = pos − avant × recul + côté × décalage, dans le repère du guide.
-  calculerPlacesV(guide, nb, fx, fy, s) {
+  // Les nbFaibles derniers dromadaires (les faibles) sont placés À L'INTÉRIEUR
+  // du V, sur l'axe du guide : entourés par les bras, ils ont beaucoup de
+  // voisins et les chacals ne les choisissent plus comme « le plus isolé ».
+  calculerPlacesV(guide, nb, fx, fy, s, nbFaibles = 0) {
     // Espacement plus grand que la distance de séparation, pour que separate
     // ne repousse pas un dromadaire qui est déjà à sa place
     const esp = Math.max(45, s.distSeparation + 5);
     const rx = -fy; // vecteur « côté droit » du guide
     const ry = fx;
     while (this.places.length < nb) this.places.push(createVector(0, 0));
-    for (let i = 0; i < nb; i++) {
+    const nbBras = nb - nbFaibles;
+    for (let j = 0; j < nbFaibles; j++) {
+      const recul = (j + 1) * esp; // sur l'axe, entre les deux bras
+      this.places[nbBras + j].set(guide.pos.x - fx * recul, guide.pos.y - fy * recul);
+    }
+    for (let i = 0; i < nbBras; i++) {
       const rang = Math.floor(i / 2) + 1; // 1, 1, 2, 2, 3, 3...
       const cote = i % 2 === 0 ? -1 : 1; // alternance gauche / droite
       const recul = rang * esp;

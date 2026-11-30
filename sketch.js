@@ -23,6 +23,10 @@ const settings = {
   // Oiseaux (tâche 6)
   nbOiseaux: 40,
   perceptionOiseaux: 50,
+  // Chacals et torche (tâche 7)
+  tPursue: 10,
+  vitesseChacals: 3.5,
+  rayonTorche: 120,
 };
 
 // Sliders du panneau : min / max / pas de la spécification
@@ -41,6 +45,9 @@ const DEFINITIONS_SLIDERS = [
   { groupe: "Obstacles", cle: "poidsAvoid", libelle: "Poids avoid", min: 0, max: 10, pas: 0.5 },
   { groupe: "Oiseaux", cle: "nbOiseaux", libelle: "Nombre d'oiseaux", min: 10, max: 100, pas: 5 },
   { groupe: "Oiseaux", cle: "perceptionOiseaux", libelle: "Perception des oiseaux", min: 20, max: 120, pas: 5 },
+  { groupe: "Chacals et torche", cle: "tPursue", libelle: "T de pursue (frames)", min: 2, max: 30, pas: 1 },
+  { groupe: "Chacals et torche", cle: "vitesseChacals", libelle: "Vitesse max des chacals", min: 1, max: 8, pas: 0.5 },
+  { groupe: "Chacals et torche", cle: "rayonTorche", libelle: "Rayon de la torche", min: 40, max: 250, pas: 10 },
 ];
 
 let couleurSable; // pré-calculée dans setup() (P5JS_BEST_PRACTICES 2.5)
@@ -85,7 +92,12 @@ function mouseDragged(event) {
 
 function mousePressed(event) {
   if (panneau.contient(event.target)) return;
-  // Aucune action au clic pour l'instant (la torche arrive à la tâche 7)
+  // Clic maintenu : la torche (sauf dans le bac à sable, où l'on peint)
+  if (!game.bacASable) game.torcheDemandee = true;
+}
+
+function mouseReleased() {
+  game.torcheDemandee = false;
 }
 
 // ----- Clavier -----
@@ -104,6 +116,8 @@ function keyPressed() {
     game.ajouterRocher(mouseX, mouseY, 26);
   } else if (k === "b") {
     game.basculerBacASable();
+  } else if (k === "w") {
+    game.ajouterChacal();
   }
 }
 
@@ -162,7 +176,14 @@ window.__game = {
     return game.formation.mode;
   },
   get camels() {
-    return game.camels.map((c) => ({ x: c.pos.x, y: c.pos.y, etat: c.etat, framesDansCercle: c.framesDansCercle, chocs: c.chocs }));
+    const ordre = [...game.suiveurs, ...game.camels.filter((c) => c.egare)];
+    return ordre.map((c) => ({ x: c.pos.x, y: c.pos.y, etat: c.etat, framesDansCercle: c.framesDansCercle, chocs: c.chocs, egare: c.egare, faible: c.faible }));
+  },
+  get chacals() {
+    return game.chacals.map((j) => ({ x: j.pos.x, y: j.pos.y, etat: j.etat, cible: j.cible ? { x: j.cible.pos.x, y: j.cible.pos.y } : null }));
+  },
+  get torche() {
+    return { niveau: game.torche, active: game.torcheActive };
   },
   get places() {
     return game.formation.places.slice(0, game.camels.length).map((p) => ({ x: p.x, y: p.y }));

@@ -19,6 +19,7 @@ class Stage {
     this.rochers = [];
     this.oasis = []; // oasis cachées (la volée d'oiseaux tourne au-dessus)
     this.outres = []; // outres d'eau à ramasser
+    this.nbChacals = { 0: 0, 1: 0, 2: 3, 3: 4 }[numero];
 
     const w = width;
     const h = height;

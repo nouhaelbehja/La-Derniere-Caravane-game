@@ -29,6 +29,9 @@ class Game {
     // arrivent aux tâches 6, 7 et 10
     this.eau = 100;
     this.torche = 100;
+    this.torcheDemandee = false; // clic maintenu (hors panneau)
+    this.torcheActive = false;
+    this.perdus = 0;
     this.score = 0;
 
     this.formation.setMode("N");
@@ -77,14 +80,18 @@ class Game {
     } else {
       // Dromadaires en petit groupe derrière le guide (à sa gauche),
       // sur une grille de 4 lignes espacée de 30 px
+      // 1 dromadaire sur 4 est faible (au moins 1)
       this.camels = [];
+      const nbFaibles = Math.max(1, Math.floor(this.nbCamelsDepart / 4));
       for (let i = 0; i < this.nbCamelsDepart; i++) {
         const col = Math.floor(i / 4);
         const lig = i % 4;
-        this.camels.push(new Camel(this.depart.x - 60 - col * 30, this.depart.y - 45 + lig * 30));
+        const faible = i >= this.nbCamelsDepart - nbFaibles;
+        this.camels.push(new Camel(this.depart.x - 60 - col * 30, this.depart.y - 45 + lig * 30, faible));
       }
     }
     this.majVoisins();
+    this.creerChacals();
     this.creerOiseaux();
   }
 
@@ -94,11 +101,27 @@ class Game {
     this.chargerEtape(this.bacASable ? 0 : 1, true);
   }
 
-  // Suiveurs (dromadaires qui suivent la formation) et voisins pour separate
-  // (suiveurs + guide). Tableaux reconstruits seulement quand le troupeau change.
+  // Suiveurs (dromadaires non égarés) et voisins pour separate (suiveurs + guide).
+  // Les faibles sont mis en fin de liste : en file L ils ferment la marche
+  // (risque), en V ils prennent les places intérieures (protection).
+  // Tableaux reconstruits seulement quand le troupeau change, pas à chaque frame.
   majVoisins() {
-    this.suiveurs = this.camels;
+    const forts = this.camels.filter((c) => !c.egare && !c.faible);
+    const faibles = this.camels.filter((c) => !c.egare && c.faible);
+    this.suiveurs = [...forts, ...faibles];
+    this.nbFaiblesSuiveurs = faibles.length;
     this.voisins = [...this.suiveurs, this.guide];
+  }
+
+  // Chacals de l'étape, qui arrivent par le bord droit
+  creerChacals() {
+    this.chacals = [];
+    for (let i = 0; i < this.stage.nbChacals; i++) this.ajouterChacal(width - 40, ((i + 0.5) / this.stage.nbChacals) * height);
+  }
+
+  // Touche W : un chacal errant de plus, sur un bord au hasard
+  ajouterChacal(x = random() < 0.5 ? 30 : width - 30, y = random(30, height - 30)) {
+    this.chacals.push(new Jackal(x, y));
   }
 
   // Touches O et B (+ glisser) : ajoute un rocher, sauf trop près d'un autre
@@ -155,7 +178,7 @@ class Game {
     g.edges();
 
     // La formation calcule les cibles autour du guide
-    this.formation.update(g, this.suiveurs.length, this.s);
+    this.formation.update(g, this.suiveurs.length, this.s, this.nbFaiblesSuiveurs);
 
     for (let i = 0; i < this.suiveurs.length; i++) {
       const c = this.suiveurs[i];
@@ -169,6 +192,49 @@ class Game {
       this.chocs += c.chocs - avant;
       // Un choc blesse le dromadaire : 1 point d'eau pour le soigner
       this.eau -= c.chocs - avant;
+    }
+
+    // Dromadaires égarés : ils errent, et reviennent si le guide passe à moins de 60 px
+    let troupeauChange = false;
+    for (const c of this.camels) {
+      if (!c.egare) continue;
+      c.applyBehaviors(-1, this);
+      c.update();
+      c.edges();
+      if (this.estProche(c, g, 60)) {
+        c.egare = false;
+        troupeauChange = true;
+      }
+    }
+
+    // Torche : clic maintenu, jauge limitée (−25 %/s allumée, +5 %/s éteinte)
+    this.torcheActive = this.torcheDemandee && this.torche > 0;
+    this.torche = constrain(this.torche + (this.torcheActive ? -25 : 5) * dt, 0, 100);
+
+    // Chacals
+    for (const j of this.chacals) {
+      j.applyBehaviors(this);
+      j.update();
+      j.edges();
+      // Attaque : un dromadaire en formation devient égaré ; un égaré est perdu (D6)
+      if (j.etat === "HUNT" && j.cible && this.estProche(j, j.cible, j.cible.r + 8)) {
+        const c = j.cible;
+        if (c.egare) {
+          this.camels.splice(this.camels.indexOf(c), 1);
+          this.perdus++;
+          j.repos = 240; // 4 s repu
+        } else {
+          c.egare = true;
+          j.repos = 150; // 2.5 s : il s'éloigne
+        }
+        j.cible = null;
+        troupeauChange = true;
+      }
+    }
+    if (troupeauChange) this.majVoisins();
+    if (this.camels.length === 0 && this.stage.numero !== 0) {
+      this.etat = Game.ETATS.LOST;
+      this.raisonDefaite = "Tous les dromadaires sont perdus.";
     }
 
     // Volée d'oiseaux au-dessus de l'oasis cachée
@@ -248,6 +314,15 @@ class Game {
     }
     this.formation.show(this.s, this.guide, this.suiveurs);
     for (const c of this.camels) c.show(this.s);
+    for (const j of this.chacals) j.show();
+    if (this.torcheActive) {
+      // Halo de la torche : lumière chaude autour du guide
+      push();
+      noStroke();
+      fill(255, 190, 80, 60);
+      circle(this.guide.pos.x, this.guide.pos.y, this.s.rayonTorche * 2);
+      pop();
+    }
     this.guide.show();
     for (const b of this.oiseaux) b.show();
   }

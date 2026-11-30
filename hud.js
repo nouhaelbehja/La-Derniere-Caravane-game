@@ -4,8 +4,8 @@ class Hud {
   show(game) {
     const lignes = [
       `Eau : ${Math.round(game.eau)} %`,
-      `Dromadaires : ${game.camels.length} / ${game.nbCamelsDepart}`,
-      `Torche : ${Math.round(game.torche)} %`,
+      `Dromadaires : ${game.camels.length} / ${game.nbCamelsDepart}  (égarés : ${game.camels.length - game.suiveurs.length})`,
+      `Torche : ${Math.round(game.torche)} %  (clic maintenu)`,
       game.stage.titre,
       `Formation : ${game.nomFormation()}`,
       `   ${game.resumeFormation()}`,

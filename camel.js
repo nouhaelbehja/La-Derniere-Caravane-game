@@ -2,12 +2,16 @@
 // Il n'a pas de comportement de base à lui : il COMBINE ceux de Vehicle
 // selon la formation choisie par le joueur (cibles et poids fournis par Formation).
 class Camel extends Vehicle {
-  constructor(x, y) {
+  constructor(x, y, faible = false) {
     // maxSpeed 5 (> 4 du guide) : un dromadaire distancé peut rattraper le guide.
     // maxForce 0.3 : il tourne un peu plus vite que le guide (0.25).
-    super(x, y, 5, 0.3);
+    // Un dromadaire FAIBLE est plus lent (4.2) : cible préférée des chacals.
+    super(x, y, faible ? 4.2 : 5, 0.3);
     this.vel.set(0, 0);
-    this.r = 10;
+    this.faible = faible;
+    this.vitesseNormale = this.maxSpeed;
+    this.egare = false; // paniqué, hors de la caravane (décision D6)
+    this.r = faible ? 8 : 10;
     this.pathMaxLength = 0; // pas de traînée : 30 dromadaires = 30 copies de vecteur en moins par frame
     this.etat = "arrive+separate";
     // Nombre de frames consécutives passées dans le cercle devant le guide
@@ -33,6 +37,22 @@ class Camel extends Vehicle {
     const guide = game.guide;
     const formation = game.formation;
     const troupeau = game.suiveurs;
+
+    if (this.egare) {
+      // Dromadaire égaré (paniqué) : wander + avoid + boundaries.
+      // maxSpeed 3 (< 3.5 des chacals) : il erre lentement, une proie facile.
+      this.maxSpeed = 3;
+      this.applyForce(this.wander()); // wander poids 1 : il erre au hasard
+      const fA = this.avoid(game.stage.rochers);
+      fA.mult(s.poidsAvoid);
+      const fB = this.boundaries(0, 0, width, height, 30);
+      fB.mult(3); // boundaries poids 3 (repère du prof) : il reste dans l'écran
+      this.applyForce(fA);
+      this.applyForce(fB);
+      this.etat = "égaré : wander";
+      return;
+    }
+    this.maxSpeed = this.vitesseNormale;
 
     // avoid, dans toutes les formations (poids du slider, 3 par défaut, repère
     // du prof) : ne pas rentrer dans un rocher passe avant la formation.
@@ -141,14 +161,26 @@ class Camel extends Vehicle {
     fill(120, 72, 34);
     ellipse(18, 0, 8, 6);
     // Corps (vue de dessus) brun chaud, plus sombre que le sable ;
-    // rouge quand il cogne un rocher
+    // beige clair si faible ; rouge quand il cogne un rocher
     if (this.enContact) fill(185, 60, 40);
+    else if (this.faible) fill(214, 170, 110);
     else fill(150, 96, 48);
     ellipse(0, 0, this.r * 2.4, this.r * 1.3);
     // Bosse
     fill(110, 66, 30);
     circle(-1, 0, this.r * 0.9);
     pop();
+
+    if (this.egare) {
+      // Point d'exclamation rouge : « venez me chercher »
+      push();
+      noStroke();
+      fill(200, 30, 30);
+      textSize(16);
+      textAlign(CENTER, BOTTOM);
+      text("!", this.pos.x, this.pos.y - 10);
+      pop();
+    }
 
     if (Vehicle.debug) {
       push();

@@ -156,3 +156,26 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
   - Traces : `traces/tache-06/ratés/`.
 - Résultats des tests : `npm run verify -- --tache 6` passe. Tâches 1 à 6 OK, 60.2 FPS en headless.
 - Prochaines étapes : tâche 7 (chacals, dromadaires égarés, torche).
+
+### Passation #8 — 2026-11-30
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Travail effectué : tâche 7.
+  - `Jackal` : machine à états WANDER / HUNT / FLEE / REPU.
+    - Cible = dromadaire ayant le moins de voisins à 100 px. Le guide compte pour 3, un faible pour −1.
+    - pursue(cible, T), separate 1.2, avoid 3, boundaries 3. flee de la torche poids 2.
+  - Attaque :
+    - un dromadaire en formation devient égaré ;
+    - un égaré attaqué est perdu (D6).
+  - Égaré : wander + avoid + boundaries, maxSpeed 3. Il revient si le guide passe à moins de 60 px.
+  - Torche : clic maintenu, −25 %/s, +5 %/s éteinte, halo autour du guide.
+  - Faibles : 1 dromadaire sur 4, plus lents (4.2), beiges. En fin de liste : queue de la file L, places intérieures (axe) du V.
+  - Touche W. Sliders : T de pursue, vitesse des chacals, rayon de la torche. Chacals : 3 à l'étape 2, 4 à l'étape 3.
+- Fichiers créés / modifiés :
+  - nouveau : `jackal.js` ;
+  - modifiés : `camel.js`, `formation.js`, `stage.js`, `game.js`, `sketch.js`, `hud.js`, `index.html`, `tools/scenarios.mjs`.
+- Ratés :
+  1. Le dernier faible du V, trop loin des bras (67 px de pas, voisinage 80 px), était jugé « le plus isolé ». Correction : places intérieures tous les 45 px, voisinage 100 px.
+  2. Deux erreurs dans le test lui-même : un chacal hors du rayon de détection, et un égaré créé par une vraie attaque.
+  - Traces : `traces/tache-07/ratés/`.
+- Résultats des tests : `npm run verify -- --tache 7` passe. Tâches 1 à 7 OK, 60.2 FPS en headless.
+- Prochaines étapes : tâche 8 (piste, marchands, gerboises).

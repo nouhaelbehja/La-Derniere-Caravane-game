@@ -209,7 +209,7 @@ rangées de rochers avec un passage étroit.
 
 ---
 
-## Tâche 7 — Chacals, dromadaires égarés, torche [CURRENT]
+## Tâche 7 — Chacals, dromadaires égarés, torche [DONE]
 
 **Objectif.** Menace et défense.
 
@@ -243,7 +243,7 @@ Rayon de la torche (40–250, pas 10, défaut 120).
 
 ---
 
-## Tâche 8 — Ancienne piste (`follow`), marchands, gerboises [TODO]
+## Tâche 8 — Ancienne piste (`follow`), marchands, gerboises [CURRENT]
 
 **Classes.**
 - `Trail` (`trail.js`) : chemin ouvert à plusieurs segments. Ce n'est pas un `Vehicle`, car le chemin est fixe et

@@ -250,6 +250,7 @@ export const scenarios = [
         await page.waitForFunction(() => window.__game && window.__game.frameCount > 5);
         await g(page, () => {
           game.chargerEtape(2, false);
+          game.chacals = []; // test de la gorge seule (les chacals arrivent à la tâche 7)
         });
         await page.keyboard.press(mode);
         const d = await g(page, () => window.__game.depart);
@@ -283,7 +284,10 @@ export const scenarios = [
       verifier(apres === avant + 1, `O doit ajouter un rocher (${avant} -> ${apres})`);
     },
     async capture(page) {
-      await g(page, () => game.chargerEtape(2, false));
+      await g(page, () => {
+        game.chargerEtape(2, false);
+        game.chacals = [];
+      });
       await page.keyboard.press("l");
       const d = await g(page, () => window.__game.depart);
       const w = await g(page, () => width);
@@ -361,6 +365,99 @@ export const scenarios = [
         game.setCible(o.pos.x - 200, o.pos.y - 60);
       });
       await page.waitForTimeout(800);
+    },
+  },
+  {
+    tache: 7,
+    nom: "Chacals (pursue du plus isolé), torche (flee), dromadaire égaré, touche W, faibles dans le V",
+    async run(page, { attendre, verifier }) {
+      await bacASable(page);
+      const dep = await g(page, () => window.__game.depart);
+      await page.mouse.move(dep.x, dep.y);
+
+      // 1) Un chacal en chasse se rapproche de sa cible
+      await g(page, () => game.ajouterChacal(game.depart.x + 100, game.depart.y - 170));
+      await attendre(300);
+      const a = await g(page, () => window.__game.chacals[0]);
+      verifier(a.etat === "HUNT" && a.cible, `le chacal doit chasser (état ${a.etat})`);
+      const d0 = Math.hypot(a.x - a.cible.x, a.y - a.cible.y);
+      await attendre(2000);
+      const b = await g(page, () => window.__game.chacals[0]);
+      const d1 = b.cible ? Math.hypot(b.x - b.cible.x, b.y - b.cible.y) : 0;
+      verifier(d1 < d0, `le chacal doit se rapprocher de sa proie (${d0.toFixed(0)} -> ${d1.toFixed(0)} px)`);
+
+      // 2) La torche fait fuir un chacal proche du guide
+      await g(page, () => {
+        game.chacals = [];
+        game.ajouterChacal(game.guide.pos.x + 70, game.guide.pos.y + 40);
+      });
+      await page.mouse.move(dep.x + 5, dep.y + 5);
+      await g(page, () => {
+        game.bacASable = false; // la torche est désactivée dans le bac à sable
+      });
+      await page.mouse.down();
+      await attendre(150);
+      const t0 = await g(page, () => ({ j: window.__game.chacals[0], gd: window.__game.guide, t: window.__game.torche }));
+      await attendre(1000);
+      const t1 = await g(page, () => ({ j: window.__game.chacals[0], gd: window.__game.guide, t: window.__game.torche }));
+      await page.mouse.up();
+      verifier(t0.t.active, "le clic maintenu doit allumer la torche");
+      verifier(t0.j.etat === "FLEE", `le chacal éclairé doit fuir (état ${t0.j.etat})`);
+      // Après 1 s, il a quitté la lumière : il rôde au bord du halo (il peut
+      // reprendre la chasse, mais ne rentre plus dans le rayon de la torche)
+      const R = await g(page, () => window.__game.settings.rayonTorche);
+      const e0 = Math.hypot(t0.j.x - t0.gd.x, t0.j.y - t0.gd.y);
+      const e1 = Math.hypot(t1.j.x - t1.gd.x, t1.j.y - t1.gd.y);
+      verifier(e1 > e0 && e1 > 0.9 * R, `le chacal doit rester hors de la lumière (${e0.toFixed(0)} -> ${e1.toFixed(0)} px, rayon ${R})`);
+      verifier(t1.t.niveau < t0.t.niveau, "la jauge de la torche doit baisser pendant l'usage");
+
+      // 3) Un dromadaire égaré revient quand le guide s'approche
+      const retour = await g(page, () => {
+        game.chacals = [];
+        for (const x of game.camels) x.egare = false; // caravane au complet
+        const c = game.camels[0];
+        c.egare = true;
+        c.pos.set(game.guide.pos.x + 300, game.guide.pos.y);
+        game.majVoisins();
+        return game.camels.filter((x) => x.egare).length;
+      });
+      verifier(retour === 1, "le dromadaire doit être égaré");
+      await g(page, () => {
+        const c = game.camels[0];
+        game.guide.pos.set(c.pos.x - 30, c.pos.y);
+        game.setCible(c.pos.x - 30, c.pos.y);
+      });
+      await attendre(300);
+      const egares = await g(page, () => window.__game.camels.filter((c) => c.egare).length);
+      verifier(egares === 0, "le dromadaire égaré doit revenir quand le guide est à moins de 60 px");
+
+      // 4) Touche W : un chacal de plus
+      const n0 = await g(page, () => window.__game.chacals.length);
+      await page.keyboard.press("w");
+      const n1 = await g(page, () => window.__game.chacals.length);
+      verifier(n1 === n0 + 1, `W doit ajouter un chacal (${n0} -> ${n1})`);
+
+      // 5) En V, les faibles sont à l'intérieur : un chacal ne les choisit pas
+      await page.reload();
+      await page.waitForFunction(() => window.__game && window.__game.frameCount > 5);
+      await bacASable(page);
+      await page.keyboard.press("v");
+      await glisser(page, dep.x, dep.y, 800, 360, 1500);
+      await attendre(4000);
+      const cibleFaible = await g(page, () => {
+        const j = new Jackal(game.guide.pos.x - 150, game.guide.pos.y + 200);
+        return j.choisirCible(game.camels, game.guide).faible;
+      });
+      verifier(cibleFaible === false, "en V, le dromadaire le plus isolé ne doit pas être un faible");
+    },
+    async capture(page) {
+      await g(page, () => {
+        game.chargerEtape(2, false);
+      });
+      const d = await g(page, () => window.__game.depart);
+      await page.mouse.move(d.x, d.y);
+      await glisser(page, d.x, d.y, d.x + 150, d.y - 40, 1500);
+      await page.waitForTimeout(3500);
     },
   },
 ];

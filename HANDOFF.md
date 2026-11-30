@@ -194,3 +194,22 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
 - Raté (dans le test) : l'utilitaire `g()` de `scenarios.mjs` ne transmettait pas l'argument à `page.evaluate`, donc les deux mesures se faisaient hors piste. Corrigé.
 - Résultats des tests : `npm run verify -- --tache 8` passe. Tâches 1 à 8 OK, 60.0 FPS en headless.
 - Prochaines étapes : tâche 9 (tempête, 3 étapes, jour et nuit).
+
+### Passation #10 — 2026-11-30
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Travail effectué : tâche 9.
+  - `Storm extends Vehicle` (r 95, wander + boundaries × 3, maxSpeed 1.2). Un dromadaire pris dedans s'égare avec une probabilité de 0.006 par frame, divisée par 3 en V.
+  - Enchaînement des étapes :
+    - sortie par le bord droit aux étapes 1 et 2 ;
+    - les égarés laissés derrière sont perdus ;
+    - victoire en entrant dans l'oasis finale (étape 3).
+  - Ambiance :
+    - jour ;
+    - crépuscule (voile orangé) ;
+    - nuit (dégradé radial autour du guide, élargi par la torche, oiseaux pâles, yeux des chacals qui brillent).
+  - Bandeau de titre (3 s), flèche « Sortie → », chronomètre `temps`.
+- Fichiers créés / modifiés :
+  - nouveau : `storm.js` ;
+  - modifiés : `stage.js`, `game.js`, `bird.js`, `jackal.js`, `hud.js`, `sketch.js`, `index.html`, `tools/scenarios.mjs`.
+- Résultats des tests : `npm run verify -- --tache 9` passe. Tâches 1 à 9 OK, 59.7 FPS en headless. Le test de la tempête fixe `randomSeed(7)` pour être reproductible.
+- Prochaines étapes : tâche 10 (menu, victoire avec « OASIS », défaite, score).

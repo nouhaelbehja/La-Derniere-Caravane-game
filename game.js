@@ -34,6 +34,7 @@ class Game {
     this.torcheActive = false;
     this.perdus = 0;
     this.score = 0;
+    this.temps = 0; // secondes de voyage (pour le score)
 
     this.formation.setMode("N");
     this.chargerEtape(1, false);
@@ -59,7 +60,15 @@ class Game {
 
   // Charge une étape. garderCaravane = false : nouvelle caravane au départ.
   chargerEtape(numero, garderCaravane = true) {
+    // Les dromadaires égarés ne suivent pas la caravane dans l'étape suivante : ils sont perdus
+    if (garderCaravane && this.camels && numero > 0) {
+      const egares = this.camels.filter((c) => c.egare).length;
+      this.perdus += egares;
+      this.camels = this.camels.filter((c) => !c.egare);
+    }
     this.stage = new Stage(numero);
+    // Bandeau du titre de l'étape pendant 3 s
+    this.bandeau = { texte: this.stage.titre, fin: millis() + 3000 };
     this.etape = numero;
     // Départ à gauche : la caravane traverse l'écran vers la droite.
     // Le bac à sable démarre plus au centre pour avoir de la place.
@@ -238,6 +247,22 @@ class Game {
       this.raisonDefaite = "Tous les dromadaires sont perdus.";
     }
 
+    // Tempête (étape 3) : un dromadaire pris dedans peut s'égarer.
+    // En V, les dromadaires se protègent mutuellement : risque divisé par 3.
+    const tempete = this.stage.tempete;
+    if (tempete) {
+      tempete.applyBehaviors();
+      tempete.update();
+      const risque = Storm.RISQUE / (this.formation.mode === "V" ? 3 : 1);
+      for (const c of this.suiveurs) {
+        if (tempete.contient(c) && random() < risque) {
+          c.egare = true;
+          troupeauChange = true;
+        }
+      }
+    }
+    if (troupeauChange) this.majVoisins();
+
     // Ancienne piste : marchands (follow) et gerboises (wander / flee)
     const st = this.stage;
     this.surPiste = st.piste !== null && st.piste.contient(g.pos);
@@ -261,6 +286,8 @@ class Game {
     }
 
     this.gererEau(dt);
+    if (this.stage.numero !== 0) this.temps += dt;
+    this.gererSortie();
 
     // Dromadaires distancés : à plus de 150 px de leur cible de formation
     // (point derrière, précédent ou place du V). Risque visible du troupeau N
@@ -309,6 +336,17 @@ class Game {
     }
   }
 
+  // Sortie de l'étape (bord droit) ou arrivée à l'oasis finale (étape 3)
+  gererSortie() {
+    const g = this.guide;
+    const n = this.stage.numero;
+    if ((n === 1 || n === 2) && g.pos.x > width - 25) {
+      this.chargerEtape(n + 1, true);
+    } else if (n === 3 && this.estProche(g, this.stage.oasisFinale, this.stage.oasisFinale.r)) {
+      this.etat = Game.ETATS.WON;
+    }
+  }
+
   // Vrai si a est à moins de d pixels de b (distance au carré)
   estProche(a, b, d) {
     const dx = a.pos.x - b.pos.x;
@@ -328,6 +366,7 @@ class Game {
       pop();
     }
     this.formation.show(this.s, this.guide, this.suiveurs);
+    if (this.stage.tempete) this.stage.tempete.show();
     for (const m of this.stage.marchands) m.show();
     for (const j of this.stage.gerboises) j.show();
     for (const c of this.camels) c.show(this.s);
@@ -341,6 +380,50 @@ class Game {
       pop();
     }
     this.guide.show();
-    for (const b of this.oiseaux) b.show();
+    this.dessinerAmbiance();
+    const nuit = this.stage.ambiance === "nuit";
+    for (const b of this.oiseaux) b.show(nuit);
+    // L'oasis finale brille dans la nuit : on la redessine par-dessus l'obscurité
+    if (nuit && this.stage.oasisFinale) this.stage.oasisFinale.show(this.guide);
+    if (nuit) for (const j of this.chacals) j.showYeux();
+    this.dessinerSortie();
+  }
+
+  // Crépuscule : voile orangé. Nuit : obscurité, sauf un halo autour du guide
+  // (plus grand quand la torche est allumée). Un seul dégradé radial du canvas
+  // par frame (drawingContext), rien n'est alloué dans une boucle.
+  dessinerAmbiance() {
+    const a = this.stage.ambiance;
+    if (a === "crépuscule") {
+      push();
+      noStroke();
+      fill(255, 110, 40, 45);
+      rect(0, 0, width, height);
+      pop();
+    } else if (a === "nuit") {
+      const g = this.guide.pos;
+      const r = this.torcheActive ? this.s.rayonTorche + 90 : 150;
+      const ctx = drawingContext;
+      const grad = ctx.createRadialGradient(g.x, g.y, r * 0.35, g.x, g.y, r);
+      grad.addColorStop(0, "rgba(10, 10, 35, 0)");
+      grad.addColorStop(1, "rgba(10, 10, 35, 0.86)");
+      ctx.save();
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+    }
+  }
+
+  // Flèche de sortie sur le bord droit (étapes 1 et 2)
+  dessinerSortie() {
+    const n = this.stage.numero;
+    if (n !== 1 && n !== 2) return;
+    push();
+    noStroke();
+    fill(255, 244, 220, 200);
+    textAlign(RIGHT, CENTER);
+    textSize(16);
+    text("Sortie →", width - 8, height - 20);
+    pop();
   }
 }

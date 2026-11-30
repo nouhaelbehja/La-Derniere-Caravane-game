@@ -525,6 +525,72 @@ export const scenarios = [
       await page.waitForTimeout(3000);
     },
   },
+  {
+    tache: 9,
+    nom: "3 étapes (sortie à droite), jour/crépuscule/nuit, tempête moins dangereuse en V, oasis finale",
+    async run(page, { attendre, verifier }) {
+      // 1) Sortie à droite : étape 1 -> 2, l'ambiance change
+      verifier((await g(page, () => window.__game.ambiance)) === "jour", "étape 1 : jour");
+      await g(page, () => {
+        game.guide.pos.set(width - 10, height / 2);
+        game.setCible(width - 5, height / 2);
+      });
+      await attendre(300);
+      const e2 = await g(page, () => ({ etape: window.__game.etape, amb: window.__game.ambiance }));
+      verifier(e2.etape === 2 && e2.amb === "crépuscule", `sortie à droite -> étape 2 au crépuscule (${JSON.stringify(e2)})`);
+      await g(page, () => {
+        game.chacals = [];
+        game.guide.pos.set(width - 10, height / 2);
+        game.setCible(width - 5, height / 2);
+      });
+      await attendre(300);
+      verifier((await g(page, () => window.__game.ambiance)) === "nuit", "étape 3 : nuit");
+
+      // 2) Tempête posée sur la caravane pendant 2 s : N contre V
+      async function tempete(mode) {
+        await page.reload();
+        await page.waitForFunction(() => window.__game && window.__game.frameCount > 5);
+        await g(page, () => {
+          game.chargerEtape(3, false);
+          game.chacals = [];
+        });
+        await page.keyboard.press(mode);
+        await attendre(3000); // la formation se met en place
+        await g(page, () => {
+          randomSeed(7);
+          const t = game.stage.tempete;
+          const s = game.suiveurs;
+          t.pos.set(s.reduce((a, c) => a + c.pos.x, 0) / s.length, s.reduce((a, c) => a + c.pos.y, 0) / s.length);
+          t.maxSpeed = 0; // elle reste sur la caravane pendant la mesure
+          t.vel.set(0, 0);
+        });
+        await attendre(2000);
+        return g(page, () => window.__game.camels.filter((c) => c.egare).length);
+      }
+      const egN = await tempete("n");
+      const egV = await tempete("v");
+      verifier(egN >= 1, `la tempête doit égarer des dromadaires en N (${egN})`);
+      verifier(egV < egN, `le V doit mieux résister à la tempête (N : ${egN} égarés, V : ${egV})`);
+
+      // 3) Arrivée à l'oasis finale : victoire
+      await g(page, () => {
+        const o = game.stage.oasisFinale;
+        game.guide.pos.set(o.pos.x, o.pos.y);
+        game.setCible(o.pos.x, o.pos.y);
+      });
+      await attendre(300);
+      verifier((await g(page, () => window.__game.etat)) === "WON", "atteindre l'oasis finale doit gagner la partie");
+    },
+    async capture(page) {
+      await g(page, () => {
+        game.chargerEtape(3, false);
+      });
+      const d = await g(page, () => window.__game.depart);
+      await page.mouse.move(d.x, d.y);
+      await glisser(page, d.x, d.y, d.x + 260, d.y + 40, 2500);
+      await page.waitForTimeout(1000);
+    },
+  },
 ];
 
 // Passe le jeu en mode debug (pour la capture « debug.png »)

@@ -21,6 +21,9 @@ class Stage {
     this.outres = []; // outres d'eau à ramasser
     this.nbChacals = { 0: 0, 1: 0, 2: 3, 3: 4 }[numero];
     this.piste = null; // ancienne piste (suivie par les marchands)
+    this.tempete = null; // tempête de sable (étape 3)
+    // Ambiance : jour, crépuscule, nuit
+    this.ambiance = { 0: "jour", 1: "jour", 2: "crépuscule", 3: "nuit" }[numero];
     this.marchands = [];
     this.gerboises = [];
 
@@ -50,6 +53,7 @@ class Stage {
       this.ajouterOutres([[0.25, 0.5], [0.48, 0.55], [0.62, 0.7], [0.8, 0.35]], w, h);
       // La piste s'efface dans les dunes à mi-chemin : la fin du voyage se fait sans elle
       this.creerPiste([[0, 0.5], [0.2, 0.62], [0.5, 0.58]], w, h);
+      this.tempete = new Storm(0.62 * w, 0.32 * h);
     }
   }
 

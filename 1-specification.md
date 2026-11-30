@@ -264,7 +264,7 @@ Rayon de la torche (40–250, pas 10, défaut 120).
 
 ---
 
-## Tâche 9 — Tempête, 3 étapes, jour et nuit [CURRENT]
+## Tâche 9 — Tempête, 3 étapes, jour et nuit [DONE]
 
 **Tempête.** `Storm extends Vehicle` (`storm.js`) : grand obstacle mobile en `wander` lent.
 - Les dromadaires y entrent avec un risque de devenir égarés.
@@ -284,7 +284,7 @@ Rayon de la torche (40–250, pas 10, défaut 120).
 
 ---
 
-## Tâche 10 — Menu, tutoriel, victoire, défaite, score, arrivée « OASIS » [TODO]
+## Tâche 10 — Menu, tutoriel, victoire, défaite, score, arrivée « OASIS » [CURRENT]
 
 **Écrans.**
 - Le menu explique le jeu en moins de 30 s de lecture.

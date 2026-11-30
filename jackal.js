@@ -113,6 +113,18 @@ class Jackal extends Vehicle {
     this.edgesBloquer();
   }
 
+  // La nuit, seuls les yeux brillent dans le noir (dessinés par-dessus l'obscurité)
+  showYeux() {
+    push();
+    translate(this.pos.x, this.pos.y);
+    rotate(this.cap);
+    noStroke();
+    fill(255, 230, 90);
+    circle(14, -2, 3.5);
+    circle(14, 2, 3.5);
+    pop();
+  }
+
   show() {
     push();
     translate(this.pos.x, this.pos.y);

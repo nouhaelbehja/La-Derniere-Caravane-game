@@ -182,6 +182,13 @@ window.__game = {
   get chacals() {
     return game.chacals.map((j) => ({ x: j.pos.x, y: j.pos.y, etat: j.etat, cible: j.cible ? { x: j.cible.pos.x, y: j.cible.pos.y } : null }));
   },
+  get ambiance() {
+    return game.stage.ambiance;
+  },
+  get tempete() {
+    const t = game.stage.tempete;
+    return t ? { x: t.pos.x, y: t.pos.y, r: t.r } : null;
+  },
   get surPiste() {
     return game.surPiste;
   },

@@ -31,6 +31,30 @@ class Hud {
     }
     pop();
 
+    // Bandeau du titre de l'étape
+    if (game.bandeau && millis() < game.bandeau.fin) {
+      push();
+      noStroke();
+      fill(40, 25, 10, 190);
+      rect(width / 2 - 260, height / 2 - 140, 520, 50, 10);
+      fill(255, 244, 220);
+      textAlign(CENTER, CENTER);
+      textSize(24);
+      text(game.bandeau.texte, width / 2, height / 2 - 115);
+      pop();
+    }
+
+    if (game.etat === Game.ETATS.WON) {
+      push();
+      fill(255, 244, 220);
+      stroke(40, 25, 10);
+      strokeWeight(4);
+      textAlign(CENTER, CENTER);
+      textSize(32);
+      text("Arrivée à l'oasis !", width / 2, 60);
+      pop();
+    }
+
     if (game.etat === Game.ETATS.LOST) {
       push();
       fill(0, 0, 0, 150);

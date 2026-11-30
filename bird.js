@@ -47,12 +47,14 @@ class Bird extends Vehicle {
     }
   }
 
-  show() {
+  show(nuit = false) {
     push();
     translate(this.pos.x, this.pos.y);
     rotate(this.vel.heading());
-    // Silhouette en « V » vue de dessus : ailes sombres
-    stroke(55, 40, 35);
+    // Silhouette en « V » vue de dessus : ailes sombres le jour, pâles la nuit
+    // (sous la lune), pour que le joueur puisse toujours les lire
+    if (nuit) stroke(225, 225, 240);
+    else stroke(55, 40, 35);
     strokeWeight(2);
     noFill();
     line(0, 0, -6, -5);

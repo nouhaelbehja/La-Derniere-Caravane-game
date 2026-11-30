@@ -576,7 +576,12 @@ export const scenarios = [
         await page.keyboard.press(mode);
         await attendre(3000); // la formation se met en place
         await g(page, () => {
-          randomSeed(7);
+          // Tirage fixé à 0.004 : sous le risque du N (0.006), au-dessus de
+          // celui du V (0.006 / 3 = 0.002). Le test vérifie la règle elle-même,
+          // sans dépendre du hasard (un randomSeed ne suffisait pas : l'ordre
+          // des tirages dépend du nombre de frames ; trace : traces/tache-11/ratés/).
+          window.__randomOrigine = window.random;
+          window.random = () => 0.004;
           const t = game.stage.tempete;
           const s = game.suiveurs;
           t.pos.set(s.reduce((a, c) => a + c.pos.x, 0) / s.length, s.reduce((a, c) => a + c.pos.y, 0) / s.length);
@@ -584,12 +589,15 @@ export const scenarios = [
           t.vel.set(0, 0);
         });
         await attendre(2000);
-        return g(page, () => window.__game.camels.filter((c) => c.egare).length);
+        return g(page, () => {
+          window.random = window.__randomOrigine;
+          return window.__game.camels.filter((c) => c.egare).length;
+        });
       }
       const egN = await tempete("n");
       const egV = await tempete("v");
       verifier(egN >= 1, `la tempête doit égarer des dromadaires en N (${egN})`);
-      verifier(egV < egN, `le V doit mieux résister à la tempête (N : ${egN} égarés, V : ${egV})`);
+      verifier(egV === 0 && egV < egN, `le V doit mieux résister à la tempête (N : ${egN} égarés, V : ${egV})`);
 
       // 3) Arrivée à l'oasis finale : victoire
       await g(page, () => {
@@ -666,6 +674,52 @@ export const scenarios = [
         game.setCible(o.pos.x - 10, o.pos.y);
       });
       await page.waitForTimeout(4500);
+    },
+  },
+  {
+    tache: 11,
+    nom: "Performance du pire cas : 30 dromadaires, 100 oiseaux, 8 chacals, tempête (étape 3)",
+    async run(page, { attendre, verifier }) {
+      await g(page, () => {
+        settings.nbCamels = 30;
+        settings.nbOiseaux = 100;
+        game.reset();
+        game.chargerEtape(3, false);
+        while (game.chacals.length < 8) game.ajouterChacal();
+      });
+      // Composition vérifiée AVANT la mesure (pendant, les chacals attaquent vraiment)
+      const n = await g(page, () => ({ c: game.camels.length, o: game.oiseaux.length, j: game.chacals.length, t: !!game.stage.tempete }));
+      verifier(n.c === 30 && n.o === 100 && n.j === 8 && n.t, `scène du pire cas incomplète (${JSON.stringify(n)})`);
+      const d = await g(page, () => window.__game.depart);
+      await page.mouse.move(d.x, d.y);
+      // Le guide se promène pendant la mesure (toutes les forces sont actives)
+      const mesure = g(page, async () => {
+        const f0 = frameCount;
+        const t0 = performance.now();
+        await new Promise((r) => setTimeout(r, 4000));
+        return ((frameCount - f0) * 1000) / (performance.now() - t0);
+      });
+      await glisser(page, d.x, d.y, d.x + 400, d.y - 150, 3800);
+      const fps = await mesure;
+      verifier(fps >= 30, `pire cas : ${fps.toFixed(1)} FPS (min 30, mesure headless)`);
+      // Remet les réglages par défaut pour la suite
+      await g(page, () => {
+        settings.nbCamels = 12;
+        settings.nbOiseaux = 40;
+      });
+      return fps;
+    },
+    async capture(page) {
+      await g(page, () => {
+        settings.nbCamels = 30;
+        settings.nbOiseaux = 100;
+        game.reset();
+        game.chargerEtape(3, false);
+        while (game.chacals.length < 8) game.ajouterChacal();
+      });
+      const d = await g(page, () => window.__game.depart);
+      await page.mouse.move(d.x, d.y);
+      await glisser(page, d.x, d.y, d.x + 300, d.y - 60, 2500);
     },
   },
 ];

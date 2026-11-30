@@ -91,8 +91,9 @@ for (const s of scenarios.filter((s) => s.tache <= TACHE)) {
   try {
     await page.goto(URL_JEU);
     await page.waitForFunction(() => window.__game && window.__game.frameCount > 5, null, { timeout: 10000 });
-    await s.run(page, outils);
-    log(true, `tâche ${s.tache} — ${s.nom}`);
+    const res = await s.run(page, outils);
+    // Un scénario peut renvoyer une mesure (FPS du pire cas, par exemple)
+    log(true, `tâche ${s.tache} — ${s.nom}${typeof res === "number" ? ` → ${res.toFixed(1)}` : ""}`);
   } catch (e) {
     log(false, `tâche ${s.tache} — ${s.nom} : ${e.message}`);
     // Section 8 du prompt : on garde la trace du raté AVANT toute correction

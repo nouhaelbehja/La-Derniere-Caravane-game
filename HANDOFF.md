@@ -232,3 +232,21 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
   - Traces : `traces/tache-10/ratés/`.
 - Résultats des tests : `npm run verify -- --tache 10` passe. Tâches 1 à 10 OK, 59.9 FPS en headless. Captures : `normal.png` (victoire OASIS), `debug.png`, `menu.png`.
 - Prochaines étapes : tâche 11 (équilibrage, performance, publication avec accord).
+
+### Passation #12 — 2026-11-30
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Travail effectué : tâche 11, sauf la publication qui attend l'accord de l'étudiant.
+  - Performance du pire cas (30 dromadaires, 100 oiseaux, 8 chacals, tempête, nuit) : 60.1 FPS en headless. Aucun partitionnement spatial nécessaire.
+  - Aucun `console.log` dans le code du jeu.
+  - Test de la tempête rendu déterministe (`random` fixé à 0.004 pendant la mesure).
+  - `CHECKLIST_RENDU.md` : rubriques du README, plan de vidéo de 60 s, étapes GitHub Pages.
+- Fichiers créés / modifiés : `CHECKLIST_RENDU.md`, `tools/scenarios.mjs`, `tools/verify.mjs`.
+- Résultats des tests : `npm run verify -- --tache 11` passe deux fois de suite (tâches 1 à 11), 60 FPS en headless.
+- Prochaines étapes :
+  - l'étudiant joue et donne ses retours d'équilibrage ;
+  - il crée le dépôt GitHub et donne son accord ;
+  - push, GitHub Pages, vérification à l'URL publique.
+- Points d'attention :
+  - équilibrage non testé par un humain : durée réelle d'une partie, consommation d'eau, nombre de chacals ;
+  - `gh` n'est pas installé sur la machine ;
+  - les égarés présents à la victoire ne comptent pas dans les survivants.

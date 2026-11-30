@@ -116,3 +116,24 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
 - Points d'attention / bugs connus :
   - Avec 30 dromadaires, le V fait 15 rangs × 45 px, ce qui dépasse l'écran si le guide est près du bord gauche.
   - En debug, chaque `arrive` du prof dessine son cercle de freinage : vue chargée en L et en V.
+
+### Passation #6 — 2026-11-30
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Travail effectué : tâche 5.
+  - `Rock extends Vehicle` (immobile, `avoidRadius = r`).
+  - `Stage` construit les étapes 0 à 3 : 0 = bac à sable ; étape 2 = gorge (mur vertical percé d'un couloir de 100 px entre centres).
+  - avoid (version multi-rayons du prof) sur le guide et sur les dromadaires dans toutes les formations, poids réglable (défaut 3).
+  - Touche O (rocher sous la souris). Touche B (bac à sable : glisser peint des rochers).
+  - HUD : étape, chocs, dromadaires distancés (à plus de 150 px de leur cible de formation).
+- Fichiers créés / modifiés :
+  - nouveaux : `rock.js`, `stage.js` ;
+  - modifiés : `guide.js`, `camel.js`, `game.js`, `sketch.js`, `hud.js`, `index.html`, `tools/scenarios.mjs` ;
+  - ajout : `assets/inconsolata.otf` (police OFL du dépôt du prof, pour la tâche 10).
+- Décisions prises : `Camel.applyBehaviors(index, game)` lit le contexte dans `game`. Les tests des tâches 2 à 4 tournent dans le bac à sable.
+- Raté instructif :
+  - hypothèse du test : le troupeau N cognerait les rochers de la gorge ;
+  - mesure : 0 choc, car avoid du prof fonctionne, mais 6 dromadaires sur 12 restent bloqués devant le mur ;
+  - correction : le critère du test devient « dromadaires bloqués » ;
+  - trace : `traces/tache-05/ratés/tache5-*.png`.
+- Résultats des tests : `npm run verify -- --tache 5` passe. Tâches 1 à 5 OK, 59.9 FPS en headless.
+- Prochaines étapes : tâche 6 (eau, oasis cachées, oiseaux).

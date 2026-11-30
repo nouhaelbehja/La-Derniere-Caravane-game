@@ -18,6 +18,8 @@ const settings = {
   poidsEvade: 1.5,
   // Formations (tâche 4)
   distFile: 20,
+  // Obstacles (tâche 5)
+  poidsAvoid: 3,
 };
 
 // Sliders du panneau : min / max / pas de la spécification
@@ -33,6 +35,7 @@ const DEFINITIONS_SLIDERS = [
   { groupe: "Troupeau", cle: "poidsSeparate", libelle: "Poids separate", min: 0, max: 5, pas: 0.1 },
   { groupe: "Troupeau", cle: "poidsEvade", libelle: "Poids evade du guide", min: 0, max: 5, pas: 0.1 },
   { groupe: "Formations (N, L, V)", cle: "distFile", libelle: "Distance dans la file", min: 10, max: 60, pas: 2 },
+  { groupe: "Obstacles", cle: "poidsAvoid", libelle: "Poids avoid", min: 0, max: 10, pas: 0.5 },
 ];
 
 let couleurSable; // pré-calculée dans setup() (P5JS_BEST_PRACTICES 2.5)
@@ -67,6 +70,11 @@ function mouseMoved(event) {
 
 function mouseDragged(event) {
   if (panneau.contient(event.target)) return;
+  // Bac à sable (B) : glisser la souris peint des rochers
+  if (game.bacASable) {
+    game.ajouterRocher(mouseX, mouseY);
+    return;
+  }
   game.setCible(mouseX, mouseY);
 }
 
@@ -87,6 +95,10 @@ function keyPressed() {
     game.reset();
   } else if (k === "n" || k === "l" || k === "v") {
     game.changerFormation(k.toUpperCase());
+  } else if (k === "o") {
+    game.ajouterRocher(mouseX, mouseY, 26);
+  } else if (k === "b") {
+    game.basculerBacASable();
   }
 }
 
@@ -111,7 +123,16 @@ window.__game = {
     return { x: g.pos.x, y: g.pos.y, vitesse: g.vel.mag(), facteurVitesse: g.facteurVitesse };
   },
   get depart() {
-    return { x: width * 0.3, y: height / 2 };
+    return { ...game.depart };
+  },
+  get etape() {
+    return game.etape;
+  },
+  get rochers() {
+    return game.stage.rochers.map((r) => ({ x: r.pos.x, y: r.pos.y, r: r.r }));
+  },
+  get chocs() {
+    return game.chocs;
   },
   get cible() {
     return { x: game.cible.x, y: game.cible.y };
@@ -126,7 +147,7 @@ window.__game = {
     return game.formation.mode;
   },
   get camels() {
-    return game.camels.map((c) => ({ x: c.pos.x, y: c.pos.y, etat: c.etat, framesDansCercle: c.framesDansCercle }));
+    return game.camels.map((c) => ({ x: c.pos.x, y: c.pos.y, etat: c.etat, framesDansCercle: c.framesDansCercle, chocs: c.chocs }));
   },
   get places() {
     return game.formation.places.slice(0, game.camels.length).map((p) => ({ x: p.x, y: p.y }));

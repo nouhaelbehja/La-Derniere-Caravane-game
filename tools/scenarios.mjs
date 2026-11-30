@@ -17,6 +17,11 @@ async function glisser(page, x0, y0, x1, y1, dureeMs) {
 
 const g = (page, expr) => page.evaluate(expr);
 
+// Passe dans le bac à sable (étape 0, sans rochers)
+async function bacASable(page) {
+  if ((await g(page, () => window.__game.etape)) !== 0) await page.keyboard.press("b");
+}
+
 export const scenarios = [
   {
     tache: 1,
@@ -58,6 +63,7 @@ export const scenarios = [
     tache: 2,
     nom: "Guide en arrive, pause, recommencer, panneau, debug synchronisé",
     async run(page, { attendre, verifier }) {
+      await bacASable(page); // désert vide : les rochers des étapes ne perturbent pas ce test
       verifier((await g(page, () => window.__game.etat)) === "PLAYING", "la partie doit démarrer en PLAYING");
 
       // Arrive : souris immobile en (600, 400) pendant 3 s
@@ -121,6 +127,7 @@ export const scenarios = [
     tache: 3,
     nom: "Troupeau N : suivi de leader non naïf (derrière, cercle devant, séparation)",
     async run(page, { attendre, verifier }) {
+      await bacASable(page); // désert vide : les rochers des étapes ne perturbent pas ce test
       const s = await g(page, () => window.__game.settings);
       verifier((await g(page, () => window.__game.formation)) === "N", "la partie doit démarrer en formation N");
       verifier((await g(page, () => window.__game.camels.length)) === s.nbCamels, `il doit y avoir ${s.nbCamels} dromadaires`);
@@ -153,6 +160,7 @@ export const scenarios = [
       verifier(dMin >= 0.5 * s.distSeparation, `distance minimale entre dromadaires ${dMin.toFixed(1)} px (min ${0.5 * s.distSeparation})`);
     },
     async capture(page) {
+      await bacASable(page);
       const dep = await g(page, () => window.__game.depart);
       await glisser(page, dep.x, dep.y, 900, 330, 2500);
       await page.waitForTimeout(300);
@@ -163,6 +171,7 @@ export const scenarios = [
     tache: 4,
     nom: "Formations : file L, V, touches N/L/V, ralentissement du V en virage",
     async run(page, { attendre, verifier }) {
+      await bacASable(page); // désert vide : les rochers des étapes ne perturbent pas ce test
       const s = await g(page, () => window.__game.settings);
       const dep = await g(page, () => window.__game.depart);
 
@@ -210,10 +219,76 @@ export const scenarios = [
       verifier((await g(page, () => window.__game.guide.facteurVitesse)) === 1, "hors du V, pas de ralentissement");
     },
     async capture(page) {
+      await bacASable(page);
       const dep = await g(page, () => window.__game.depart);
       await page.keyboard.press("v");
       await glisser(page, dep.x, dep.y, 950, 300, 2500);
       await page.waitForTimeout(1500);
+    },
+  },
+  {
+    tache: 5,
+    nom: "Rochers et gorges : avoid du guide, file L dans la gorge, troupeau N qui cogne, touche O",
+    async run(page, { attendre, verifier }) {
+      // 1) Un rocher sur la trajectoire du guide : avoid doit le contourner
+      await bacASable(page);
+      await g(page, () => game.stage.rochers.push(new Rock(640, 360, 30)));
+      const dep = await g(page, () => window.__game.depart);
+      await page.mouse.move(dep.x, dep.y);
+      await page.mouse.move(1000, 360);
+      let dMin = Infinity;
+      for (let i = 0; i < 40; i++) {
+        await attendre(100);
+        const gd = await g(page, () => window.__game.guide);
+        dMin = Math.min(dMin, Math.hypot(gd.x - 640, gd.y - 360));
+      }
+      verifier(dMin > 30, `le guide ne doit pas entrer dans le rocher (distance min ${dMin.toFixed(1)} px, rayon 30)`);
+
+      // 2) Gorge de l'étape 2, en file L puis en troupeau N : on compte les chocs
+      async function traverserGorge(mode) {
+        await page.reload();
+        await page.waitForFunction(() => window.__game && window.__game.frameCount > 5);
+        await g(page, () => {
+          game.chargerEtape(2, false);
+        });
+        await page.keyboard.press(mode);
+        const d = await g(page, () => window.__game.depart);
+        await page.mouse.move(d.x, d.y);
+        const yc = d.y;
+        const w = await g(page, () => width);
+        await glisser(page, d.x, yc, 0.35 * w, yc, 1500);
+        await glisser(page, 0.35 * w, yc, 0.85 * w, yc, 6000);
+        await attendre(2500);
+        return g(page, () => ({
+          total: window.__game.chocs,
+          parDromadaire: window.__game.camels.map((c) => c.chocs),
+          // dromadaires restés avant le mur d'entrée de la gorge (x0 = 0.45 × width)
+          bloques: window.__game.camels.filter((c) => c.x < 0.45 * width).length,
+        }));
+      }
+      const L = await traverserGorge("l");
+      const maxL = Math.max(...L.parDromadaire);
+      verifier(maxL <= 1, `en file L, au plus 1 choc par dromadaire (max ${maxL}, total ${L.total})`);
+      verifier(L.bloques === 0, `en file L, toute la caravane doit passer la gorge (${L.bloques} bloqué(s))`);
+      // Risque du troupeau : avoid évite les chocs, mais une partie du troupeau
+      // reste bloquée contre le mur (raté instructif : traces/tache-05/ratés/)
+      const N = await traverserGorge("n");
+      verifier(N.bloques >= 1, `en troupeau N, des dromadaires doivent rester bloqués devant la gorge (${N.bloques} bloqué(s), chocs ${N.total})`);
+
+      // 3) Touche O : ajoute un rocher sous la souris
+      const avant = await g(page, () => window.__game.rochers.length);
+      await page.mouse.move(300, 120);
+      await page.keyboard.press("o");
+      const apres = await g(page, () => window.__game.rochers.length);
+      verifier(apres === avant + 1, `O doit ajouter un rocher (${avant} -> ${apres})`);
+    },
+    async capture(page) {
+      await g(page, () => game.chargerEtape(2, false));
+      await page.keyboard.press("l");
+      const d = await g(page, () => window.__game.depart);
+      const w = await g(page, () => width);
+      await page.mouse.move(d.x, d.y);
+      await glisser(page, d.x, d.y, 0.58 * w, d.y, 4000);
     },
   },
 ];

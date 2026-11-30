@@ -1,6 +1,5 @@
 // Guide : le seul personnage contrôlé directement par le joueur (souris).
-// Comportements (tâche 2) : arrive sur la souris + boundaries.
-// avoid (rochers) sera ajouté à la tâche 5.
+// Comportements : arrive sur la souris + avoid (rochers) + boundaries.
 class Guide extends Vehicle {
   constructor(x, y) {
     // maxSpeed 4 et maxForce 0.25 : valeurs par défaut des sliders
@@ -12,10 +11,15 @@ class Guide extends Vehicle {
     this.facteurVitesse = 1;
   }
 
-  applyBehaviors(cible) {
+  applyBehaviors(cible, rochers, s) {
     // arrive, poids 1 : c'est l'objectif principal, le guide va où pointe la souris
     // et freine dans le rayon de freinage (rayonZoneDeFreinage).
     const fArrive = this.arrive(cible);
+
+    // avoid, poids 3 par défaut (repère du prof, exemple 6 : avoid 3 contre
+    // arrive 0.25 chez lui) : éviter un rocher passe avant la souris.
+    const fAvoid = this.avoid(rochers);
+    fAvoid.mult(s.poidsAvoid);
 
     // boundaries, poids 3 (repère du prof, exemple 6) : rester dans l'écran
     // doit l'emporter sur la souris si elle est trop près d'un bord.
@@ -23,6 +27,7 @@ class Guide extends Vehicle {
     fBords.mult(3);
 
     this.applyForce(fArrive);
+    this.applyForce(fAvoid);
     this.applyForce(fBords);
   }
 

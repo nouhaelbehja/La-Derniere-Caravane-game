@@ -6,11 +6,14 @@ class Hud {
       `Eau : ${Math.round(game.eau)} %`,
       `Dromadaires : ${game.camels.length} / ${game.nbCamelsDepart}`,
       `Torche : ${Math.round(game.torche)} %`,
-      `Étape : ${game.etape} / 3`,
+      game.stage.titre,
       `Formation : ${game.nomFormation()}`,
       `   ${game.resumeFormation()}`,
+      `Chocs contre les rochers : ${game.chocs}`,
+      `Dromadaires distancés : ${game.distances}`,
       `Score : ${game.score}`,
     ];
+    if (game.bacASable) lignes.push("Bac à sable : glisser = peindre des rochers, B = sortir");
     if (game.guide.facteurVitesse < 1) {
       lignes.push("Virage serré en V : vitesse -20 %");
     }

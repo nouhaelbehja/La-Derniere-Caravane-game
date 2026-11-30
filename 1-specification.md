@@ -156,7 +156,7 @@ Rayon de freinage (30–200, pas 10, défaut 100).
 
 ---
 
-## Tâche 5 — Rochers, gorges, `avoid`, `boundaries` [CURRENT]
+## Tâche 5 — Rochers, gorges, `avoid`, `boundaries` [DONE]
 
 **Objectif.** Un désert avec des obstacles. Les gorges font apparaître les risques des formations.
 
@@ -182,7 +182,7 @@ rangées de rochers avec un passage étroit.
 
 ---
 
-## Tâche 6 — Eau, oasis cachées, volée d'oiseaux [TODO]
+## Tâche 6 — Eau, oasis cachées, volée d'oiseaux [CURRENT]
 
 **Objectif.** Ressource eau et lecture de la nature.
 

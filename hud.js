@@ -21,7 +21,8 @@ class Hud {
 
     this.showCarteEtape(game);
     this.showBarre(game);
-    this.showPastilles(game);
+    // Pastilles seulement en cours de partie (sur l'écran de fin elles étaient périmées)
+    if (game.etat === Game.ETATS.PLAYING || game.etat === Game.ETATS.PAUSED) this.showPastilles(game);
 
     // Tutoriel intégré à l'étape 1 : un conseil toutes les 6 secondes
     if (game.stage.numero === 1 && game.etat === Game.ETATS.PLAYING) {
@@ -246,6 +247,13 @@ class Hud {
     rect(width / 2 - 260, y0 - 18, 520, 86, 10);
     fill(255, 244, 220);
     text(`Survivants ${sc.survivants} × 100  +  eau ${sc.eau} × 2  +  bonus temps ${sc.bonusTemps}`, width / 2, y0);
+    // Les égarés ne sont pas arrivés avec la caravane : ils ne comptent pas
+    const egares = game.camels.length - game.suiveurs.length;
+    if (egares > 0) {
+      textSize(12);
+      fill("#ff9a8a");
+      text(`(${egares} égaré(s) resté(s) dans le désert : non compté(s))`, width / 2, y0 - 26);
+    }
     textSize(24);
     text(`Score : ${sc.total}`, width / 2, y0 + 30);
     textSize(14);

@@ -66,6 +66,11 @@ class Game {
     return Formation.RESUMES[this.formation.mode];
   }
 
+  // Touches N, L, V
+  changerFormation(mode) {
+    this.formation.setMode(mode);
+  }
+
   togglePause() {
     if (this.etat === Game.ETATS.PLAYING) this.etat = Game.ETATS.PAUSED;
     else if (this.etat === Game.ETATS.PAUSED) this.etat = Game.ETATS.PLAYING;
@@ -74,8 +79,10 @@ class Game {
   update() {
     if (this.etat !== Game.ETATS.PLAYING) return;
 
-    // Réglages du panneau appliqués au guide
+    // Réglages du panneau appliqués au guide.
+    // La formation peut le ralentir (V en virage serré).
     const g = this.guide;
+    g.facteurVitesse = this.formation.facteurVitesseGuide(g, this.cible);
     g.maxSpeed = this.s.guideMaxSpeed * g.facteurVitesse;
     g.maxForce = this.s.guideMaxForce;
     g.rayonZoneDeFreinage = this.s.rayonFreinage;
@@ -86,11 +93,12 @@ class Game {
     g.edges();
 
     // La formation calcule les cibles autour du guide (point derrière, cercle devant)
-    this.formation.update(g, this.s);
+    this.formation.update(g, this.camels.length, this.s);
 
-    for (const c of this.camels) {
+    for (let i = 0; i < this.camels.length; i++) {
+      const c = this.camels[i];
       c.rayonZoneDeFreinage = this.s.rayonFreinage;
-      c.applyBehaviors(g, this.camels, this.voisins, this.formation, this.s);
+      c.applyBehaviors(i, g, this.camels, this.voisins, this.formation, this.s);
       c.update();
       c.edges();
     }
@@ -106,7 +114,7 @@ class Game {
       line(this.cible.x, this.cible.y - 6, this.cible.x, this.cible.y + 6);
       pop();
     }
-    this.formation.show(this.s);
+    this.formation.show(this.s, this.guide, this.camels);
     for (const c of this.camels) c.show(this.s);
     this.guide.show();
   }

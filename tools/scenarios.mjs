@@ -158,6 +158,64 @@ export const scenarios = [
       await page.waitForTimeout(300);
     },
   },
+
+  {
+    tache: 4,
+    nom: "Formations : file L, V, touches N/L/V, ralentissement du V en virage",
+    async run(page, { attendre, verifier }) {
+      const s = await g(page, () => window.__game.settings);
+      const dep = await g(page, () => window.__game.depart);
+
+      // Le guide va au centre, la caravane le suit
+      await glisser(page, dep.x, dep.y, 800, 360, 1500);
+      await attendre(1500);
+
+      // L : chaque dromadaire à moins de distFile + 15 px de celui de devant
+      await page.keyboard.press("l");
+      verifier((await g(page, () => window.__game.formation)) === "L", "L doit passer en file");
+      await attendre(4000);
+      const rL = await g(page, () => ({ camels: window.__game.camels, guide: window.__game.guide }));
+      let pire = 0;
+      for (let i = 0; i < rL.camels.length; i++) {
+        const devant = i === 0 ? rL.guide : rL.camels[i - 1];
+        pire = Math.max(pire, Math.hypot(rL.camels[i].x - devant.x, rL.camels[i].y - devant.y));
+      }
+      verifier(pire < s.distFile + 15, `file : plus grand écart avec le précédent ${pire.toFixed(1)} px (max ${s.distFile + 15})`);
+
+      // V : chaque dromadaire à moins de 20 px de sa place
+      await page.keyboard.press("v");
+      verifier((await g(page, () => window.__game.formation)) === "V", "V doit passer en formation en V");
+      await attendre(4000);
+      const rV = await g(page, () => ({ camels: window.__game.camels, places: window.__game.places }));
+      let pireV = 0;
+      for (let i = 0; i < rV.camels.length; i++) {
+        pireV = Math.max(pireV, Math.hypot(rV.camels[i].x - rV.places[i].x, rV.camels[i].y - rV.places[i].y));
+      }
+      verifier(pireV < 20, `V : plus grand écart avec sa place ${pireV.toFixed(1)} px (max 20)`);
+
+      // Coût visible du V : virage serré -> le guide passe à 80 % de sa vitesse max
+      await glisser(page, 800, 360, 1050, 360, 600); // le guide repart vers la droite
+      await page.mouse.move(500, 360); // demi-tour brutal
+      let ralenti = false;
+      for (let i = 0; i < 20 && !ralenti; i++) {
+        await attendre(50);
+        ralenti = (await g(page, () => window.__game.guide.facteurVitesse)) === 0.8;
+      }
+      verifier(ralenti, "en V, un virage serré doit ralentir le guide (facteur 0.8)");
+
+      // N : retour au troupeau, plus de ralentissement
+      await page.keyboard.press("n");
+      verifier((await g(page, () => window.__game.formation)) === "N", "N doit revenir au troupeau");
+      await attendre(300);
+      verifier((await g(page, () => window.__game.guide.facteurVitesse)) === 1, "hors du V, pas de ralentissement");
+    },
+    async capture(page) {
+      const dep = await g(page, () => window.__game.depart);
+      await page.keyboard.press("v");
+      await glisser(page, dep.x, dep.y, 950, 300, 2500);
+      await page.waitForTimeout(1500);
+    },
+  },
 ];
 
 // Passe le jeu en mode debug (pour la capture « debug.png »)

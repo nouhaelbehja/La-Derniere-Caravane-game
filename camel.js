@@ -14,11 +14,37 @@ class Camel extends Vehicle {
     this.framesDansCercle = 0;
   }
 
-  // guide : le leader ; troupeau : tous les dromadaires ;
-  // voisins : troupeau + guide (pour separate) ; formation : cibles ;
-  // s : réglages du panneau
-  applyBehaviors(guide, troupeau, voisins, formation, s) {
-    // --- Suivi de leader non naïf (transparents 50, 61, 62 ; CockroachSoldier, 3-Arrival) ---
+  // index : rang du dromadaire dans la caravane ; guide : le leader ;
+  // troupeau : tous les dromadaires ; voisins : troupeau + guide (pour separate) ;
+  // formation : cibles et poids ; s : réglages du panneau
+  applyBehaviors(index, guide, troupeau, voisins, formation, s) {
+    if (formation.mode === "L") {
+      this.framesDansCercle = 0;
+      // File à la queue leu leu (transparent 23, Snake du prof) :
+      // arrive sur celui de devant, en s'arrêtant à distFile de lui.
+      // Le premier de la file suit directement le guide.
+      const devant = index === 0 ? guide.pos : troupeau[index - 1].pos;
+      const f = this.arrive(devant, s.distFile);
+      f.mult(Formation.POIDS.L.arrive);
+      this.applyForce(f);
+      this.etat = "arrive précédent";
+      return;
+    }
+
+    if (formation.mode === "V") {
+      this.framesDansCercle = 0;
+      // V : arrive sur sa place, décalée et tournée avec le guide
+      const f = this.arrive(formation.places[index]);
+      f.mult(Formation.POIDS.V.arrive);
+      const sep = this.separate(voisins, s.distSeparation);
+      sep.mult(Formation.POIDS.V.separate);
+      this.applyForce(f);
+      this.applyForce(sep);
+      this.etat = "arrive place V+separate";
+      return;
+    }
+
+    // --- N : suivi de leader non naïf (transparents 50, 61, 62 ; CockroachSoldier, 3-Arrival) ---
 
     // Règle « ne pas se mettre devant le leader » : si je suis dans le cercle
     // devant le guide, je fuis le centre de ce cercle. Comme chez le prof, cette

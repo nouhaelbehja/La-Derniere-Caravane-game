@@ -131,7 +131,7 @@ Rayon de freinage (30–200, pas 10, défaut 100).
 
 ---
 
-## Tâche 4 — File et formation en V, changement avec N, L, V [CURRENT]
+## Tâche 4 — File et formation en V, changement avec N, L, V [DONE]
 
 **Objectif.** Trois formations commutables en temps réel.
 
@@ -156,7 +156,7 @@ Rayon de freinage (30–200, pas 10, défaut 100).
 
 ---
 
-## Tâche 5 — Rochers, gorges, `avoid`, `boundaries` [TODO]
+## Tâche 5 — Rochers, gorges, `avoid`, `boundaries` [CURRENT]
 
 **Objectif.** Un désert avec des obstacles. Les gorges font apparaître les risques des formations.
 

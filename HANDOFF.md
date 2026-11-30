@@ -96,3 +96,23 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
 - Résultats des tests : `npm run verify -- --tache 3` passe. Scénarios 1 à 3 OK, 0 erreur, 60.0 FPS en headless.
 - Prochaines étapes : tâche 4 (file L et formation en V).
 - Points d'attention / bugs connus : les étiquettes de debug se chevauchent quand le troupeau est serré (lisibilité seulement).
+
+### Passation #5 — 2026-11-30
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Travail effectué : tâche 4, formations commutables avec N, L et V.
+  - L : `camel[i].arrive(camel[i−1].pos, distFile)`, `camel[0]` sur le guide. Poids 1 (Snake du prof).
+  - V : places calculées comme `CockroachLeader.getFormationSlot()`, tournées selon `guide.cap`. arrive poids 1 + separate 0.3.
+  - Coûts visibles du V :
+    - virage serré (cible à plus de 60° du cap) → vitesse du guide × 0.8, affiché dans le HUD ;
+    - `Formation.FACTEUR_EAU.V = 1.3`, prêt pour la tâche 6.
+  - HUD : nom de la formation, avec son avantage et son risque.
+  - Debug : liens de la file, places du V.
+- Fichiers créés / modifiés : `formation.js`, `camel.js`, `game.js`, `sketch.js`, `tools/scenarios.mjs`.
+- Décisions prises :
+  - Les poids de L et V sont des constantes commentées dans `Formation.POIDS`. Les sliders « Poids arrive / separate / evade » ne règlent que N.
+  - Espacement du V = max(45, distSeparation + 5) : separate ne repousse pas un dromadaire déjà à sa place.
+- Résultats des tests : `npm run verify -- --tache 4` passe. Scénarios 1 à 4 OK, 0 erreur, 59.8 FPS en headless.
+- Prochaines étapes : tâche 5 (rochers, gorges, `avoid`, `boundaries`).
+- Points d'attention / bugs connus :
+  - Avec 30 dromadaires, le V fait 15 rangs × 45 px, ce qui dépasse l'écran si le guide est près du bord gauche.
+  - En debug, chaque `arrive` du prof dessine son cercle de freinage : vue chargée en L et en V.

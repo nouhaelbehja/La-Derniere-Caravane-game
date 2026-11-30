@@ -16,6 +16,8 @@ const settings = {
   poidsArrive: 0.25,
   poidsSeparate: 0.5,
   poidsEvade: 1.5,
+  // Formations (tâche 4)
+  distFile: 20,
 };
 
 // Sliders du panneau : min / max / pas de la spécification
@@ -30,6 +32,7 @@ const DEFINITIONS_SLIDERS = [
   { groupe: "Troupeau", cle: "poidsArrive", libelle: "Poids arrive", min: 0, max: 3, pas: 0.05 },
   { groupe: "Troupeau", cle: "poidsSeparate", libelle: "Poids separate", min: 0, max: 5, pas: 0.1 },
   { groupe: "Troupeau", cle: "poidsEvade", libelle: "Poids evade du guide", min: 0, max: 5, pas: 0.1 },
+  { groupe: "Formations (N, L, V)", cle: "distFile", libelle: "Distance dans la file", min: 10, max: 60, pas: 2 },
 ];
 
 let couleurSable; // pré-calculée dans setup() (P5JS_BEST_PRACTICES 2.5)
@@ -82,6 +85,8 @@ function keyPressed() {
     game.togglePause();
   } else if (k === "r") {
     game.reset();
+  } else if (k === "n" || k === "l" || k === "v") {
+    game.changerFormation(k.toUpperCase());
   }
 }
 
@@ -122,6 +127,9 @@ window.__game = {
   },
   get camels() {
     return game.camels.map((c) => ({ x: c.pos.x, y: c.pos.y, etat: c.etat, framesDansCercle: c.framesDansCercle }));
+  },
+  get places() {
+    return game.formation.places.slice(0, game.camels.length).map((p) => ({ x: p.x, y: p.y }));
   },
   get pointDerriere() {
     return { x: game.formation.pointDerriere.x, y: game.formation.pointDerriere.y };

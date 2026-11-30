@@ -15,6 +15,9 @@
  *    rocher qui hérite de Vehicle garde son vrai rayon.
  *  - MODIF Obstacle : applyBehaviors() ne plante plus si aucune classe
  *    Obstacle n'est chargée (le jeu n'en a pas : les rochers sont des Vehicle).
+ *  - AJOUT cap : dernière direction connue, gardée quand le véhicule s'arrête
+ *    (même principe que CockroachSoldier.heading dans 3-Arrival).
+ *  - AJOUT edgesBloquer() : bloque au bord du canvas au lieu de reboucler.
  */
 
 /**
@@ -112,6 +115,11 @@ class Vehicle {
     this.pathMaxLength = 30;
     this.pathSpacingInFrames = 4;
     this.lastSteeringForce = createVector(0, 0);
+
+    // AJOUT cap : dernière direction de déplacement connue (radians).
+    // Même idée que `heading` dans CockroachSoldier (3-Arrival) : quand le
+    // véhicule s'arrête, vel.heading() ne veut plus rien dire, on garde le cap.
+    this.cap = 0;
   }
 
   // =========================================================================
@@ -983,6 +991,11 @@ class Vehicle {
     this.acc.set(0, 0);
     this.ajoutePosAuPath();
     this.dureeDeVie -= 0.01;
+    // AJOUT cap : mis à jour seulement si la vitesse est significative
+    // (seuil 0.3 px/frame, soit magSq 0.09, comme CockroachSoldier.update)
+    if (this.vel.magSq() > 0.09) {
+      this.cap = this.vel.heading();
+    }
   }
 
   run() {
@@ -1139,6 +1152,16 @@ class Vehicle {
     if (wrapped) {
       this.path.length = 0;
     }
+  }
+
+  // AJOUT edgesBloquer : variante de edges() pour le jeu. Une caravane ne
+  // peut pas réapparaître de l'autre côté du désert : on bloque la position
+  // au bord du canvas (modifier pos dans edges() est autorisé par
+  // ARCHITECTURE.md 1.2). Les sous-classes concernées appellent cette
+  // méthode dans leur edges().
+  edgesBloquer() {
+    this.pos.x = Math.min(Math.max(this.pos.x, 0), width);
+    this.pos.y = Math.min(Math.max(this.pos.y, 0), height);
   }
 }
 

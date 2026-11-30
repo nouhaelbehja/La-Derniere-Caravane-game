@@ -61,7 +61,7 @@ Règle permanente : `README.md` est écrit par l'étudiant. Aucune IA ni aucun s
 
 ---
 
-## Tâche 2 — Guide en `arrive`, boucle de jeu minimale, debug, panneau [CURRENT]
+## Tâche 2 — Guide en `arrive`, boucle de jeu minimale, debug, panneau [DONE]
 
 **Objectif.** Le guide suit la souris et le jeu possède un état et une interface.
 
@@ -98,7 +98,7 @@ Rayon de freinage (30–200, pas 10, défaut 100).
 
 ---
 
-## Tâche 3 — Troupeau : suivi de leader non naïf [TODO]
+## Tâche 3 — Troupeau : suivi de leader non naïf [CURRENT]
 
 **Objectif.** Formation `N`, en troupeau derrière le guide.
 

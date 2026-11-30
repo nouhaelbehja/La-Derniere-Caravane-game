@@ -57,3 +57,21 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
 - Points d'attention / bugs connus :
   - Retard de 2 jours sur le planning : la tâche 1 était prévue le 26/11.
   - Le cercle cyan de 150 px affiché en debug vient de `drawDetectionCircle()` du prof (exemple 1-Seek). Il faudra le masquer ou l'utiliser selon l'entité.
+
+### Passation #3 — 2026-11-30
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Travail effectué : tâche 2.
+  - `Guide extends Vehicle` : arrive sur la souris (poids 1) + boundaries (poids 3, marge 40 px).
+  - Machine à états `Game` (PLAYING / PAUSED, MENU, WON et LOST prévus), `Hud` sur le canvas.
+  - `SettingsPanel` : accordéon DOM en haut à droite, replié par défaut, case Mode Debug synchronisée avec D.
+  - Touches D, P, R.
+- Fichiers créés / modifiés :
+  - nouveaux : `guide.js`, `game.js`, `hud.js`, `settingsPanel.js` ;
+  - modifiés : `sketch.js`, `style.css`, `index.html`, `vehicle.js` (AJOUT `cap` et `edgesBloquer()`), `tools/scenarios.mjs`, `tools/verify.mjs`.
+- Décisions prises :
+  - La cible du guide n'est mise à jour que par `mouseMoved` / `mouseDragged` hors du panneau. Au départ, le guide ne file donc pas vers (0,0).
+  - Le démo-véhicule de la tâche 1 est retiré. Le scénario de la tâche 1 teste désormais `wander` et `flee` directement dans la page.
+  - `verify.mjs` capture automatiquement tout scénario raté dans `traces/tache-NN/ratés/` (section 8 du prompt).
+- Résultats des tests : `npm run verify -- --tache 2` passe. Scénarios 1 et 2 OK, 0 erreur, 60.3 FPS en headless.
+- Prochaines étapes : tâche 3 (troupeau, suivi de leader non naïf).
+- Points d'attention / bugs connus : le compteur de dromadaires affiche 0 / 12 tant que la tâche 3 n'est pas faite.

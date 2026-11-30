@@ -1,43 +1,74 @@
 // La Dernière Caravane — sketch.js
-// Tâche 1 : squelette minimal. Un seul Vehicle du prof en wander, pour
-// vérifier que tout se charge. Le vrai jeu arrive à partir de la tâche 2.
+// Point d'entrée p5.js : crée le jeu, le panneau de réglages et le HUD,
+// puis relaie la souris et le clavier.
 
-// Couleur du sable, pré-calculée dans setup() (P5JS_BEST_PRACTICES 2.5)
-let couleurSable;
+// Réglages courants. Le panneau les modifie, le jeu les lit à chaque frame.
+const settings = {
+  // Guide
+  guideMaxSpeed: 4,
+  guideMaxForce: 0.25,
+  rayonFreinage: 100,
+  // Troupeau (tâche 3)
+  nbCamels: 12,
+};
 
-// Tous les véhicules de la scène
-const vehicles = [];
+// Sliders du panneau : min / max / pas de la spécification
+const DEFINITIONS_SLIDERS = [
+  { groupe: "Guide", cle: "guideMaxSpeed", libelle: "Vitesse max du guide", min: 1, max: 10, pas: 0.5 },
+  { groupe: "Guide", cle: "guideMaxForce", libelle: "Force max du guide", min: 0.05, max: 1, pas: 0.05 },
+  { groupe: "Guide", cle: "rayonFreinage", libelle: "Rayon de freinage", min: 30, max: 200, pas: 10 },
+];
+
+let couleurSable; // pré-calculée dans setup() (P5JS_BEST_PRACTICES 2.5)
+let game;
+let panneau;
+let hud;
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
   couleurSable = color(217, 183, 126);
-
-  // Démonstration : un véhicule du prof qui erre (wander).
-  // maxSpeed 3 et maxForce 0.2 : une errance calme et lisible.
-  const demo = new Vehicle(width / 2, height / 2, 3, 0.2);
-  // Le debug du wander du prof ne s'affiche que si wanderWeight > 0
-  demo.wanderWeight = 1;
-  demo.color = "#7c4a1e";
-  vehicles.push(demo);
+  game = new Game(settings);
+  hud = new Hud();
+  panneau = new SettingsPanel(DEFINITIONS_SLIDERS, settings, (actif) => {
+    Vehicle.debug = actif;
+  });
 }
 
 function draw() {
   background(couleurSable);
-
-  for (const v of vehicles) {
-    // Pipeline du cours : applyBehaviors -> applyForce -> update -> edges -> show.
-    // Sans argument, applyBehaviors() du prof applique wander().
-    v.applyBehaviors();
-    v.update();
-    v.edges();
-    v.show();
-  }
+  game.update();
+  game.show();
+  hud.show(game);
 }
 
+// ----- Souris -----
+// p5 écoute la souris sur toute la fenêtre : un geste au-dessus du panneau
+// ne doit déclencher aucune action de jeu.
+function mouseMoved(event) {
+  if (panneau.contient(event.target)) return;
+  game.setCible(mouseX, mouseY);
+}
+
+function mouseDragged(event) {
+  if (panneau.contient(event.target)) return;
+  game.setCible(mouseX, mouseY);
+}
+
+function mousePressed(event) {
+  if (panneau.contient(event.target)) return;
+  // Aucune action au clic pour l'instant (la torche arrive à la tâche 7)
+}
+
+// ----- Clavier -----
 function keyPressed() {
-  // D : mode debug (vecteurs, cercle du wander...)
-  if (key === "d" || key === "D") {
+  const k = key.toLowerCase();
+  if (k === "d") {
     Vehicle.debug = !Vehicle.debug;
+    panneau.setDebug(Vehicle.debug);
+  } else if (k === "p") {
+    game.togglePause();
+  } else if (k === "r") {
+    game.reset();
   }
 }
 
@@ -45,16 +76,35 @@ function windowResized() {
   resizeCanvas(windowWidth, windowHeight);
 }
 
-// Objet en lecture seule utilisé par l'outil de test automatique
-// (tools/verify.mjs). Il ne sert pas au jeu lui-même.
+// Objet en lecture seule pour l'outil de test automatique (tools/verify.mjs).
+// Il ne sert pas au jeu lui-même.
 window.__game = {
-  get vehicles() {
-    return vehicles.map((v) => ({ x: v.pos.x, y: v.pos.y, vx: v.vel.x, vy: v.vel.y }));
+  get frameCount() {
+    return typeof frameCount === "number" ? frameCount : 0;
   },
   get debug() {
     return Vehicle.debug;
   },
-  get frameCount() {
-    return typeof frameCount === "number" ? frameCount : 0;
+  get etat() {
+    return game.etat;
+  },
+  get guide() {
+    const g = game.guide;
+    return { x: g.pos.x, y: g.pos.y, vitesse: g.vel.mag(), facteurVitesse: g.facteurVitesse };
+  },
+  get depart() {
+    return { x: width * 0.3, y: height / 2 };
+  },
+  get cible() {
+    return { x: game.cible.x, y: game.cible.y };
+  },
+  get panneauOuvert() {
+    return panneau.ouvert;
+  },
+  get caseDebug() {
+    return panneau.caseDebug.checked;
+  },
+  get settings() {
+    return { ...settings };
   },
 };

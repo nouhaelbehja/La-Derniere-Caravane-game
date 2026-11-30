@@ -85,6 +85,7 @@ const outils = {
     if (!cond) throw new Error(msg);
   },
 };
+const dossier = path.join(ROOT, "traces", `tache-${String(TACHE).padStart(2, "0")}`);
 for (const s of scenarios.filter((s) => s.tache <= TACHE)) {
   try {
     await page.reload();
@@ -93,6 +94,12 @@ for (const s of scenarios.filter((s) => s.tache <= TACHE)) {
     log(true, `tâche ${s.tache} — ${s.nom}`);
   } catch (e) {
     log(false, `tâche ${s.tache} — ${s.nom} : ${e.message}`);
+    // Section 8 du prompt : on garde la trace du raté AVANT toute correction
+    const rates = path.join(dossier, "ratés");
+    mkdirSync(rates, { recursive: true });
+    const nomFichier = `tache${s.tache}-${new Date().toISOString().replace(/[:.]/g, "-")}.png`;
+    await page.screenshot({ path: path.join(rates, nomFichier) });
+    process.stdout.write(`        capture du raté : ${path.relative(ROOT, path.join(rates, nomFichier))}\n`);
   }
 }
 
@@ -108,8 +115,14 @@ log(fps >= 30, `${fps.toFixed(1)} FPS mesurés sur 3 s (navigateur ${headed ? "v
 
 // ---------- 6. captures ----------
 process.stdout.write("6) captures\n");
-const dossier = path.join(ROOT, "traces", `tache-${String(TACHE).padStart(2, "0")}`);
 mkdirSync(dossier, { recursive: true });
+// Mise en scène propre à la tâche courante (nouvelle partie + hook capture)
+const scenarioCourant = scenarios.find((s) => s.tache === TACHE);
+if (scenarioCourant && scenarioCourant.capture) {
+  await page.reload();
+  await page.waitForFunction(() => window.__game && window.__game.frameCount > 5, null, { timeout: 10000 });
+  await scenarioCourant.capture(page);
+}
 await desactiverDebug(page);
 await page.waitForTimeout(300);
 await page.screenshot({ path: path.join(dossier, "normal.png") });

@@ -3,32 +3,47 @@
 // lus dans window.__game, pas seulement le chargement de la page.
 //
 // Un scénario reçoit (page, outils) et lève une erreur si un critère échoue.
+// `capture` (optionnel) prépare la scène avant les captures normal/debug.
+
+// Petite aide : déplacement progressif de la souris (comme un joueur)
+async function glisser(page, x0, y0, x1, y1, dureeMs) {
+  const etapes = Math.max(1, Math.round(dureeMs / 50));
+  for (let i = 1; i <= etapes; i++) {
+    const t = i / etapes;
+    await page.mouse.move(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+    await page.waitForTimeout(50);
+  }
+}
+
+const g = (page, expr) => page.evaluate(expr);
 
 export const scenarios = [
   {
     tache: 1,
-    nom: "Squelette : un Vehicle du prof en wander, touche D",
-    async run(page, { attendre, verifier }) {
-      const n = await page.evaluate(() => window.__game.vehicles.length);
-      verifier(n === 1, `1 véhicule attendu, ${n} trouvé`);
+    nom: "Vehicle du prof : wander, touche D, flee corrigé (D1)",
+    async run(page, { verifier }) {
+      // Le wander du prof fait bouger un Vehicle
+      const dep = await g(page, () => {
+        const v = new Vehicle(300, 300, 3, 0.2);
+        for (let i = 0; i < 60; i++) {
+          v.applyForce(v.wander());
+          v.update();
+        }
+        return Math.hypot(v.pos.x - 300, v.pos.y - 300);
+      });
+      verifier(dep > 5, `wander doit déplacer le véhicule (déplacement ${dep.toFixed(1)} px en 60 frames)`);
 
-      const a = await page.evaluate(() => window.__game.vehicles[0]);
-      await attendre(1000);
-      const b = await page.evaluate(() => window.__game.vehicles[0]);
-      const deplacement = Math.hypot(b.x - a.x, b.y - a.y);
-      verifier(deplacement > 5, `le véhicule doit bouger (déplacement ${deplacement.toFixed(1)} px en 1 s)`);
-
-      verifier((await page.evaluate(() => window.__game.debug)) === false, "debug doit être désactivé au départ");
+      verifier((await g(page, () => window.__game.debug)) === false, "debug doit être désactivé au départ");
       await page.keyboard.press("d");
-      verifier((await page.evaluate(() => window.__game.debug)) === true, "D doit activer le debug");
+      verifier((await g(page, () => window.__game.debug)) === true, "D doit activer le debug");
       await page.keyboard.press("d");
-      verifier((await page.evaluate(() => window.__game.debug)) === false, "D doit désactiver le debug");
+      verifier((await g(page, () => window.__game.debug)) === false, "D doit désactiver le debug");
 
       // MODIF D1 : flee inverse la vitesse désirée, pas la force.
       // Véhicule en (100,100) qui va vers le bas (vel = (0,2)), cible à sa droite.
       // desired = (-4, 0) ; force = desired - vel = (-4, -2) -> composante y NÉGATIVE
       // (il freine sa vitesse actuelle). L'ancienne version (-seek) donnait y > 0.
-      const f = await page.evaluate(() => {
+      const f = await g(page, () => {
         const v = new Vehicle(100, 100, 4, 0.2);
         v.vel.set(0, 2);
         const force = v.flee(createVector(200, 100));
@@ -36,6 +51,69 @@ export const scenarios = [
       });
       verifier(f.x < 0 && f.y < 0, `flee doit donner x<0 et y<0, obtenu (${f.x.toFixed(3)}, ${f.y.toFixed(3)})`);
       verifier(Math.abs(f.mag - 0.2) < 1e-6, `flee doit être limitée à maxForce (0.2), obtenu ${f.mag.toFixed(3)}`);
+    },
+  },
+
+  {
+    tache: 2,
+    nom: "Guide en arrive, pause, recommencer, panneau, debug synchronisé",
+    async run(page, { attendre, verifier }) {
+      verifier((await g(page, () => window.__game.etat)) === "PLAYING", "la partie doit démarrer en PLAYING");
+
+      // Arrive : souris immobile en (600, 400) pendant 3 s
+      await page.mouse.move(600, 400);
+      await attendre(3000);
+      const gd = await g(page, () => window.__game.guide);
+      const d = Math.hypot(gd.x - 600, gd.y - 400);
+      verifier(d < 5, `le guide doit être à moins de 5 px de la souris (distance ${d.toFixed(2)})`);
+      verifier(gd.vitesse < 0.1, `le guide doit être presque arrêté (vitesse ${gd.vitesse.toFixed(3)})`);
+
+      // P : pause, la position est figée même si la souris bouge
+      await page.keyboard.press("p");
+      verifier((await g(page, () => window.__game.etat)) === "PAUSED", "P doit mettre en pause");
+      const avant = await g(page, () => window.__game.guide);
+      await page.mouse.move(900, 200);
+      await attendre(500);
+      const apres = await g(page, () => window.__game.guide);
+      verifier(avant.x === apres.x && avant.y === apres.y, "en pause, le guide ne doit pas bouger");
+      await page.keyboard.press("p");
+      verifier((await g(page, () => window.__game.etat)) === "PLAYING", "P doit reprendre la partie");
+
+      // R : le guide revient au départ
+      await attendre(500);
+      await page.keyboard.press("r");
+      const r = await g(page, () => ({ gd: window.__game.guide, dep: window.__game.depart, etat: window.__game.etat }));
+      verifier(Math.hypot(r.gd.x - r.dep.x, r.gd.y - r.dep.y) < 1 && r.etat === "PLAYING", "R doit recommencer la partie au point de départ");
+
+      // Panneau : un clic dessus ne change aucun état de jeu
+      const etatAvant = await g(page, () => ({ etat: window.__game.etat, cible: window.__game.cible }));
+      await page.click(".panneau__titre");
+      const etatApres = await g(page, () => ({ etat: window.__game.etat, cible: window.__game.cible, ouvert: window.__game.panneauOuvert }));
+      verifier(etatApres.ouvert, "le clic sur « Réglages » doit ouvrir le panneau");
+      verifier(
+        etatAvant.etat === etatApres.etat && etatAvant.cible.x === etatApres.cible.x && etatAvant.cible.y === etatApres.cible.y,
+        "un clic sur le panneau ne doit changer ni l'état ni la cible du guide"
+      );
+
+      // Case debug et touche D synchronisées dans les deux sens
+      await page.mouse.move(640, 600); // souris hors du panneau
+      await page.keyboard.press("d");
+      verifier((await g(page, () => window.__game.caseDebug)) === true, "D doit cocher la case Mode Debug");
+      await page.click(".panneau__debug input");
+      verifier((await g(page, () => window.__game.debug)) === false, "décocher la case doit couper le debug");
+
+      // Un slider modifie le réglage et affiche sa valeur
+      const res = await g(page, () => {
+        const c = document.querySelector('input[data-cle="guideMaxSpeed"]');
+        c.value = "7";
+        c.dispatchEvent(new Event("input"));
+        return { valeur: window.__game.settings.guideMaxSpeed, texte: c.nextElementSibling.textContent };
+      });
+      verifier(res.valeur === 7 && res.texte === "7", `le slider doit mettre à jour le réglage et la valeur affichée (${JSON.stringify(res)})`);
+    },
+    async capture(page) {
+      await page.mouse.move(700, 360);
+      await page.waitForTimeout(1500);
     },
   },
 ];
@@ -48,3 +126,5 @@ export async function activerDebug(page) {
 export async function desactiverDebug(page) {
   if (await page.evaluate(() => window.__game.debug)) await page.keyboard.press("d");
 }
+
+export { glisser };

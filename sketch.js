@@ -10,6 +10,12 @@ const settings = {
   rayonFreinage: 100,
   // Troupeau (tâche 3)
   nbCamels: 12,
+  distDerriere: 60,
+  rayonDevant: 60,
+  distSeparation: 40,
+  poidsArrive: 0.25,
+  poidsSeparate: 0.5,
+  poidsEvade: 1.5,
 };
 
 // Sliders du panneau : min / max / pas de la spécification
@@ -17,6 +23,13 @@ const DEFINITIONS_SLIDERS = [
   { groupe: "Guide", cle: "guideMaxSpeed", libelle: "Vitesse max du guide", min: 1, max: 10, pas: 0.5 },
   { groupe: "Guide", cle: "guideMaxForce", libelle: "Force max du guide", min: 0.05, max: 1, pas: 0.05 },
   { groupe: "Guide", cle: "rayonFreinage", libelle: "Rayon de freinage", min: 30, max: 200, pas: 10 },
+  { groupe: "Troupeau", cle: "nbCamels", libelle: "Dromadaires (nouvelle partie)", min: 4, max: 30, pas: 1 },
+  { groupe: "Troupeau", cle: "distDerriere", libelle: "Distance derrière le guide", min: 20, max: 150, pas: 5 },
+  { groupe: "Troupeau", cle: "rayonDevant", libelle: "Rayon du cercle devant", min: 20, max: 150, pas: 5 },
+  { groupe: "Troupeau", cle: "distSeparation", libelle: "Distance de séparation", min: 15, max: 100, pas: 5 },
+  { groupe: "Troupeau", cle: "poidsArrive", libelle: "Poids arrive", min: 0, max: 3, pas: 0.05 },
+  { groupe: "Troupeau", cle: "poidsSeparate", libelle: "Poids separate", min: 0, max: 5, pas: 0.1 },
+  { groupe: "Troupeau", cle: "poidsEvade", libelle: "Poids evade du guide", min: 0, max: 5, pas: 0.1 },
 ];
 
 let couleurSable; // pré-calculée dans setup() (P5JS_BEST_PRACTICES 2.5)
@@ -103,6 +116,15 @@ window.__game = {
   },
   get caseDebug() {
     return panneau.caseDebug.checked;
+  },
+  get formation() {
+    return game.formation.mode;
+  },
+  get camels() {
+    return game.camels.map((c) => ({ x: c.pos.x, y: c.pos.y, etat: c.etat, framesDansCercle: c.framesDansCercle }));
+  },
+  get pointDerriere() {
+    return { x: game.formation.pointDerriere.x, y: game.formation.pointDerriere.y };
   },
   get settings() {
     return { ...settings };

@@ -75,3 +75,24 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
 - Résultats des tests : `npm run verify -- --tache 2` passe. Scénarios 1 et 2 OK, 0 erreur, 60.3 FPS en headless.
 - Prochaines étapes : tâche 3 (troupeau, suivi de leader non naïf).
 - Points d'attention / bugs connus : le compteur de dromadaires affiche 0 / 12 tant que la tâche 3 n'est pas faite.
+
+### Passation #4 — 2026-11-30
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Travail effectué : tâche 3, suivi de leader non naïf (formation N).
+  - `Camel extends Vehicle` :
+    - s'il est dans le cercle devant le guide : flee du centre, prioritaire (D2), poids `poidsEvade` 1.5 ;
+    - sinon : arrive sur le point derrière (poids 0.25) + separate (poids 0.5).
+  - `Formation` (non graphique) calcule le point derrière et le cercle devant à partir de `guide.cap`.
+  - 7 sliders « Troupeau ». Debug : point derrière (vert), cercle devant (rouge), rayon de séparation, comportement actif au-dessus de chaque dromadaire.
+- Fichiers créés / modifiés :
+  - nouveaux : `camel.js`, `formation.js` ;
+  - modifiés : `game.js`, `sketch.js`, `index.html`, `tools/scenarios.mjs`.
+- Décisions prises : le guide est inclus dans les voisins de `separate`. Le tableau `game.voisins` est construit au reset, pas à chaque frame.
+- Bug rencontré :
+  - symptôme : dromadaires collés sur les flancs du guide, voire sur lui ;
+  - cause : `separate` ne voyait que les autres dromadaires ;
+  - correction : le guide est ajouté aux voisins ;
+  - trace : `traces/tache-03/ratés/dromadaires-colles-au-guide*.png`.
+- Résultats des tests : `npm run verify -- --tache 3` passe. Scénarios 1 à 3 OK, 0 erreur, 60.0 FPS en headless.
+- Prochaines étapes : tâche 4 (file L et formation en V).
+- Points d'attention / bugs connus : les étiquettes de debug se chevauchent quand le troupeau est serré (lisibilité seulement).

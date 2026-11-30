@@ -116,6 +116,48 @@ export const scenarios = [
       await page.waitForTimeout(1500);
     },
   },
+
+  {
+    tache: 3,
+    nom: "Troupeau N : suivi de leader non naïf (derrière, cercle devant, séparation)",
+    async run(page, { attendre, verifier }) {
+      const s = await g(page, () => window.__game.settings);
+      verifier((await g(page, () => window.__game.formation)) === "N", "la partie doit démarrer en formation N");
+      verifier((await g(page, () => window.__game.camels.length)) === s.nbCamels, `il doit y avoir ${s.nbCamels} dromadaires`);
+
+      // Le guide avance 5 s en ligne droite vers la droite.
+      // On mesure en même temps le temps passé par chaque dromadaire dans le cercle devant.
+      const dep = await g(page, () => window.__game.depart);
+      await page.mouse.move(dep.x, dep.y);
+      let maxFramesDevant = 0;
+      const etapes = 50;
+      for (let i = 1; i <= etapes; i++) {
+        await page.mouse.move(dep.x + (1100 - dep.x) * (i / etapes), dep.y);
+        await attendre(100);
+        const m = await g(page, () => Math.max(...window.__game.camels.map((c) => c.framesDansCercle)));
+        maxFramesDevant = Math.max(maxFramesDevant, m);
+      }
+      const r = await g(page, () => ({ camels: window.__game.camels, pd: window.__game.pointDerriere }));
+      const cx = r.camels.reduce((a, c) => a + c.x, 0) / r.camels.length;
+      const cy = r.camels.reduce((a, c) => a + c.y, 0) / r.camels.length;
+      const dCentre = Math.hypot(cx - r.pd.x, cy - r.pd.y);
+      verifier(dCentre < s.distDerriere + 60, `centre du troupeau à ${dCentre.toFixed(1)} px du point derrière (max ${s.distDerriere + 60})`);
+      verifier(maxFramesDevant <= 60, `aucun dromadaire ne doit rester plus de 1 s devant le guide (max ${maxFramesDevant} frames)`);
+
+      // Une fois arrêté, le troupeau garde ses distances
+      await attendre(3000);
+      const pos = await g(page, () => window.__game.camels);
+      let dMin = Infinity;
+      for (let i = 0; i < pos.length; i++)
+        for (let j = i + 1; j < pos.length; j++) dMin = Math.min(dMin, Math.hypot(pos[i].x - pos[j].x, pos[i].y - pos[j].y));
+      verifier(dMin >= 0.5 * s.distSeparation, `distance minimale entre dromadaires ${dMin.toFixed(1)} px (min ${0.5 * s.distSeparation})`);
+    },
+    async capture(page) {
+      const dep = await g(page, () => window.__game.depart);
+      await glisser(page, dep.x, dep.y, 900, 330, 2500);
+      await page.waitForTimeout(300);
+    },
+  },
 ];
 
 // Passe le jeu en mode debug (pour la capture « debug.png »)

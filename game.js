@@ -12,6 +12,7 @@ class Game {
 
   constructor(settings) {
     this.s = settings;
+    this.formation = new Formation();
     this.reset();
   }
 
@@ -25,8 +26,17 @@ class Game {
     // Cible de la souris. Elle reste sur le guide tant que la souris n'a pas bougé
     this.cible = createVector(this.guide.pos.x, this.guide.pos.y);
 
+    // Dromadaires en petit groupe derrière le guide (à sa gauche),
+    // sur une grille de 4 lignes espacée de 30 px
     this.camels = [];
     this.nbCamelsDepart = this.s.nbCamels;
+    for (let i = 0; i < this.s.nbCamels; i++) {
+      const col = Math.floor(i / 4);
+      const lig = i % 4;
+      this.camels.push(new Camel(this.guide.pos.x - 60 - col * 30, this.guide.pos.y - 45 + lig * 30));
+    }
+    this.formation.setMode("N");
+    this.majVoisins();
 
     // Valeurs du HUD, encore fixes : l'eau, la torche, les étapes et le score
     // arrivent aux tâches 6, 7, 9 et 10
@@ -36,18 +46,24 @@ class Game {
     this.score = 0;
   }
 
+  // Voisins pour separate : les dromadaires + le guide. Tableau construit
+  // une fois (et à chaque changement du troupeau), pas à chaque frame.
+  majVoisins() {
+    this.voisins = [...this.camels, this.guide];
+  }
+
   setCible(x, y) {
     // La cible reste dans le canvas, même si la souris en sort
     this.cible.set(constrain(x, 0, width), constrain(y, 0, height));
   }
 
-  // Textes du HUD (les formations N, L, V arrivent aux tâches 3 et 4)
+  // Textes du HUD
   nomFormation() {
-    return "Troupeau (N)";
+    return Formation.NOMS[this.formation.mode];
   }
 
   resumeFormation() {
-    return "à venir";
+    return Formation.RESUMES[this.formation.mode];
   }
 
   togglePause() {
@@ -68,6 +84,16 @@ class Game {
     g.applyBehaviors(this.cible);
     g.update();
     g.edges();
+
+    // La formation calcule les cibles autour du guide (point derrière, cercle devant)
+    this.formation.update(g, this.s);
+
+    for (const c of this.camels) {
+      c.rayonZoneDeFreinage = this.s.rayonFreinage;
+      c.applyBehaviors(g, this.camels, this.voisins, this.formation, this.s);
+      c.update();
+      c.edges();
+    }
   }
 
   show() {
@@ -80,7 +106,8 @@ class Game {
       line(this.cible.x, this.cible.y - 6, this.cible.x, this.cible.y + 6);
       pop();
     }
-    for (const c of this.camels) c.show();
+    this.formation.show(this.s);
+    for (const c of this.camels) c.show(this.s);
     this.guide.show();
   }
 }

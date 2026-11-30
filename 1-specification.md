@@ -98,7 +98,7 @@ Rayon de freinage (30–200, pas 10, défaut 100).
 
 ---
 
-## Tâche 3 — Troupeau : suivi de leader non naïf [CURRENT]
+## Tâche 3 — Troupeau : suivi de leader non naïf [DONE]
 
 **Objectif.** Formation `N`, en troupeau derrière le guide.
 
@@ -131,7 +131,7 @@ Rayon de freinage (30–200, pas 10, défaut 100).
 
 ---
 
-## Tâche 4 — File et formation en V, changement avec N, L, V [TODO]
+## Tâche 4 — File et formation en V, changement avec N, L, V [CURRENT]
 
 **Objectif.** Trois formations commutables en temps réel.
 

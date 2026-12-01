@@ -334,3 +334,13 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
   - `video/description-youtube.txt` est généré, avec les moments clés minutés.
 - Résultat : `video/la-derniere-caravane.webm`, environ 39 s, image et son (piste audio vérifiée). La durée n'est pas inscrite dans l'en-tête WebM (limite de MediaRecorder), YouTube la recalcule.
 - Résultats des tests : `npm run verify -- --tache 16` passe.
+
+### Passation #19 — 2026-12-01
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Demande de l'étudiant : un dépôt propre pour le rendu.
+- Travail effectué :
+  - Déplacés hors du dépôt, dans `../miniproj-mission4-documents/` : `PROMPT_CLAUDE_CODE_la_derniere_caravane.md`, `PROMPT_REPRISE.md`, `CHECKLIST_RENDU.md`, `NOTES_POUR_README.md` et `video/` (vidéo et description YouTube).
+  - Gardés, car demandés par le prof ou utiles à l'exécution :
+    - fichiers d'instructions IA, `ARCHITECTURE.md`, `P5JS_BEST_PRACTICES.md`, `HANDOFF.md` ;
+    - `1-specification.md`, `traces/`, `tools/`, `package.json`, `README.md`.
+  - Références mises à jour dans CLAUDE.md, AGENTS.md, GEMINI.md, copilot-instructions.md et tools/video.mjs. Les passations précédentes citent encore ces fichiers : c'est l'historique.

@@ -3,7 +3,7 @@
 //   -> video/la-derniere-caravane.webm (image + musique + bruitages)
 //   -> video/description-youtube.txt (texte à coller dans la description YouTube)
 //
-// Une partie est jouée automatiquement en suivant le plan de CHECKLIST_RENDU.md.
+// Une partie est jouée automatiquement en suivant un plan de tournage de 60 s.
 // - Rythme constant : la cible du guide avance à vitesse fixe, image par image
 //   (dans draw()), au lieu de mouvements de souris saccadés.
 // - Explications écrites : un titre et une phrase dessinés dans le canvas.

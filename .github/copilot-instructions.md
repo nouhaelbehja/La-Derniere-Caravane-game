@@ -11,7 +11,7 @@ Projet : **La Dernière Caravane**, jeu p5.js de steering behaviors (cours de Mi
 
 ## RÈGLE ABSOLUE
 **`README.md` est écrit par l'étudiant. L'IA ne le modifie jamais.** Aucun script ne le génère.
-Les faits bruts vont dans [NOTES_POUR_README.md](../NOTES_POUR_README.md).
+Les faits bruts utiles au README sont gardés par l'étudiant hors du dépôt (notes personnelles), jamais sous forme de texte prêt à copier.
 
 ## Règles de codage
 1. **Une classe maximum par fichier**, fichier en `camelCase`.
@@ -22,4 +22,4 @@ Les faits bruts vont dans [NOTES_POUR_README.md](../NOTES_POUR_README.md).
 6. Toute modification d'un algorithme du prof est commentée `// MODIF (raison)`.
 
 ## Mise à jour
-Après chaque tâche : `npm run verify -- --tache N`, puis mise à jour de `HANDOFF.md` et de `NOTES_POUR_README.md`.
+Après chaque tâche : `npm run verify -- --tache N`, puis mise à jour de `HANDOFF.md`.

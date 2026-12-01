@@ -11,7 +11,7 @@ Projet : **La Dernière Caravane**, jeu p5.js fondé sur les steering behaviors 
 
 ## RÈGLE ABSOLUE
 **`README.md` est écrit par l'étudiant. L'IA ne le modifie jamais.** Aucun script ne le génère.
-Les faits bruts vont dans [NOTES_POUR_README.md](./NOTES_POUR_README.md).
+Les faits bruts utiles au README sont gardés par l'étudiant hors du dépôt (notes personnelles), jamais sous forme de texte prêt à copier.
 
 ## Directives d'implémentation
 - **Une classe maximum par fichier**, fichier en `camelCase`.

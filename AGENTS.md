@@ -12,7 +12,7 @@ Avant d'écrire ou de modifier du code, lire :
 
 ## RÈGLE ABSOLUE
 **`README.md` est écrit par l'étudiant. L'IA ne le modifie jamais.** Aucun script ne le génère.
-Les faits bruts vont dans [NOTES_POUR_README.md](./NOTES_POUR_README.md).
+Les faits bruts utiles au README sont gardés par l'étudiant hors du dépôt (notes personnelles), jamais sous forme de texte prêt à copier.
 
 ## Règles non négociables
 1. **1 classe maximum par fichier**, fichier en `camelCase`.
@@ -23,4 +23,4 @@ Les faits bruts vont dans [NOTES_POUR_README.md](./NOTES_POUR_README.md).
 6. Toute modification d'un algorithme du prof est commentée `// MODIF (raison)`.
 
 ## Fin de tâche
-`npm run verify -- --tache N`, puis mise à jour de `HANDOFF.md` et de `NOTES_POUR_README.md`, puis commit local (pas de push sans accord).
+`npm run verify -- --tache N`, puis mise à jour de `HANDOFF.md`, puis commit local (pas de push sans accord).

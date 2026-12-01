@@ -1,2 +1,16 @@
+# Dépendances des outils de développement (npm install)
 node_modules/
+
+# Vidéo de démonstration (publiée sur YouTube, trop lourde pour le dépôt)
 video/
+
+# Fichiers temporaires et fichiers système
+*.tmp.mjs
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Réglages locaux des assistants IA et de l'éditeur
+.claude/
+.vscode/

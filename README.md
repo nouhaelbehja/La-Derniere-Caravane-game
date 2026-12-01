@@ -34,5 +34,8 @@ JavaScript, HTML, CSS et p5.js.
 ## Exécution
 Pour lancer le jeu, ouvrir le dossier avec l'extension Live Server de VS Code, ou lancer `npm run serve` avec Node.js puis aller sur http://localhost:8765/.
 
+## MON EXPÉRIENCE
+C'était amusant de faire ce projet. J'ai pris beaucoup de temps pour régler le problème du suivi des dromadaires : c'est mieux qu'avant, mais je travaille encore sur ce point.
+
 ## Conclusion
 Ce projet m'a permis de mieux comprendre les Steering Behaviors comme `arrive`, `wander`, `flee`, `separate` et `avoid`, et de les appliquer dans un jeu interactif.

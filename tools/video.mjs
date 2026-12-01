@@ -324,22 +324,38 @@ if (serveur) serveur.close();
 
 // ---------- Description YouTube, avec les moments clés minutés ----------
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const description = `La Dernière Caravane — jeu de steering behaviors en p5.js (Master 2 MIAGE IA2, cours de Michel Buffa)
+// Description écrite comme par l'étudiant, en français correct (espace insécable
+// avant : ; ! ?, guillemets « »), avec les moments clés minutés.
+const NB = "\u00a0";
+const PHRASES = [
+  `L'écran d'accueil.`,
+  `Le troupeau suit le guide sans jamais lui passer devant.`,
+  `En file, chaque dromadaire marche dans les pas de celui qui le précède.`,
+  `La formation en V garde les dromadaires les plus faibles au centre.`,
+  `Les oiseaux tournent au-dessus de l'oasis cachée${NB}: il suffit de les suivre.`,
+  `L'ancienne piste, suivie par les marchands${NB}; sur la piste, la caravane boit moins.`,
+  `La gorge de l'étape 2, que la file traverse sans toucher les rochers.`,
+  `Les chacals visent le dromadaire le plus isolé, et la torche les fait fuir.`,
+  `La nuit et la tempête de l'étape 3${NB}: en V, on perd beaucoup moins de dromadaires.`,
+  `L'arrivée, avec le mot «${NB}OASIS${NB}» écrit en points lumineux.`,
+];
+const description = `Bonjour,
 
-Je guide une caravane de dromadaires de Marrakech jusqu'à une oasis lointaine. Je ne contrôle que le guide, à la souris : toute la caravane réagit avec les comportements de Craig Reynolds (GDC 1999) vus en cours.
+Voici «${NB}La Dernière Caravane${NB}», le jeu que j'ai réalisé pour le cours de steering behaviors de Michel Buffa (Master 2 MIAGE IA2).
 
-Ce que montre la vidéo :
-${chapitres.map((c) => `${mmss(c.t)} ${c.titre} — ${c.texte}`).join("\n")}
+Le principe est simple${NB}: je guide une caravane de dromadaires de Marrakech jusqu'à une oasis lointaine, avant de manquer d'eau. Je ne contrôle que le guide, avec la souris${NB}; tout le reste de la caravane réagit seul, grâce aux comportements de Craig Reynolds que nous avons vus en cours (arrive, separate, flee, pursue, wander, follow, avoid et le flocking).
 
-Comportements utilisés : seek, arrive, flee, pursue, evade, wander, follow (ancienne piste), avoid (rochers et gorge), separate, align, cohesion (volée d'oiseaux), boundaries, suivi de leader non naïf, file, formation en V, textToPoints.
+Dans la vidéo${NB}:
+${chapitres.map((c, i) => `${mmss(c.t)} ${PHRASES[i] || c.titre}`).join("\n")}
 
-Commandes : souris (guide), clic maintenu (torche), N / L / V (formations), D (debug), P (pause), R (recommencer), M (son).
+Pour jouer, il suffit de la souris pour guider la caravane. Le clic maintenu allume la torche, les touches N, L et V changent la formation, D affiche le mode debug, P met en pause, R relance la partie et M coupe le son.
 
-Jouer au jeu : (lien GitHub Pages à ajouter)
-Code source : (lien du dépôt GitHub à ajouter)
+Jouer en ligne${NB}: (lien à ajouter)
+Code source${NB}: (lien à ajouter)
 
-Musique et bruitages : composés par programme avec la Web Audio API du navigateur (aucun fichier audio, aucun droit d'auteur).
-Vidéo : partie jouée automatiquement par un script (tools/video.mjs) et filmée depuis le jeu.
+La musique et les bruitages sont créés directement par le programme, sans aucun fichier audio${NB}: il n'y a donc aucun problème de droits d'auteur. La partie que l'on voit a été jouée automatiquement par un petit script, puis filmée depuis le jeu.
+
+Bon visionnage${NB}!
 `;
 writeFileSync(path.join(DOSSIER, "description-youtube.txt"), description, "utf8");
 

@@ -5,6 +5,8 @@ Ce projet est un mini-jeu réalisé avec **JavaScript et p5.js** dans le cadre d
 
 Le but est de guider une caravane de dromadaires dans le désert jusqu'à l'oasis finale, tout en évitant les dangers.
 
+**Vidéo de démonstration** : https://youtu.be/aRMNtfo2fNs
+
 ## Fonctionnement du jeu
 - Le guide suit les mouvements de la souris.
 - Les dromadaires suivent le guide avec différentes formations.

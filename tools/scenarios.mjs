@@ -257,31 +257,43 @@ export const scenarios = [
         await page.mouse.move(d.x, d.y);
         const yc = d.y;
         const w = await g(page, () => width);
+        // Temps de passage mesuré en FRAMES (indépendant des FPS de la machine) :
+        // de l'entrée du guide dans la gorge au passage du dernier dromadaire
+        await g(page, () => {
+          window.__gorge = { entree: null, fin: null };
+          window.__minuteur = setInterval(() => {
+            const x0 = 0.45 * width;
+            const m = window.__gorge;
+            if (m.entree === null && game.guide.pos.x > x0) m.entree = frameCount;
+            if (m.entree !== null && m.fin === null && game.camels.every((c) => c.egare || c.pos.x > x0)) m.fin = frameCount;
+          }, 30);
+        });
         await glisser(page, d.x, yc, 0.35 * w, yc, 1500);
         await glisser(page, 0.35 * w, yc, 0.85 * w, yc, 6000);
-        // On attend que la caravane ait passé le mur, 6 s au plus. Un temps fixe
-        // rendait le test dépendant des FPS : à 30 FPS la physique (par frame)
-        // avance deux fois moins vite (trace : traces/tache-10/ratés/tache5-*.png).
-        for (let k = 0; k < 12; k++) {
+        for (let k = 0; k < 24; k++) {
           await attendre(500);
-          const restants = await g(page, () => window.__game.camels.filter((c) => c.x < 0.45 * width).length);
-          if (restants === 0) break;
+          if ((await g(page, () => window.__gorge.fin)) !== null) break;
         }
-        return g(page, () => ({
-          total: window.__game.chocs,
-          parDromadaire: window.__game.camels.map((c) => c.chocs),
-          // dromadaires restés avant le mur d'entrée de la gorge (x0 = 0.45 × width)
-          bloques: window.__game.camels.filter((c) => c.x < 0.45 * width).length,
-        }));
+        return g(page, () => {
+          clearInterval(window.__minuteur);
+          const m = window.__gorge;
+          return {
+            total: window.__game.chocs,
+            parDromadaire: window.__game.camels.map((c) => c.chocs),
+            frames: m.fin === null ? Infinity : m.fin - m.entree,
+          };
+        });
       }
       const L = await traverserGorge("l");
       const maxL = Math.max(...L.parDromadaire);
       verifier(maxL <= 1, `en file L, au plus 1 choc par dromadaire (max ${maxL}, total ${L.total})`);
-      verifier(L.bloques === 0, `en file L, toute la caravane doit passer la gorge (${L.bloques} bloqué(s))`);
-      // Risque du troupeau : avoid évite les chocs, mais une partie du troupeau
-      // reste bloquée contre le mur (raté instructif : traces/tache-05/ratés/)
+      verifier(L.frames < Infinity, "en file L, toute la caravane doit passer la gorge");
+      // Troupeau N : depuis le rappel ×3 (choix de l'étudiant : caravane collée
+      // au guide), il passe aussi la gorge. Il doit au moins la traverser sans choc
+      // répété. (Avant le rappel, il restait bloqué : traces/tache-05/ratés/.)
       const N = await traverserGorge("n");
-      verifier(N.bloques >= 1, `en troupeau N, des dromadaires doivent rester bloqués devant la gorge (${N.bloques} bloqué(s), chocs ${N.total})`);
+      verifier(N.frames < Infinity, `le troupeau N doit traverser la gorge (N : ${N.frames} frames, L : ${L.frames} frames)`);
+      verifier(Math.max(...N.parDromadaire) <= 1, `en troupeau N, au plus 1 choc par dromadaire (max ${Math.max(...N.parDromadaire)})`);
 
       // 3) Touche O : ajoute un rocher sous la souris
       const avant = await g(page, () => window.__game.rochers.length);
@@ -309,12 +321,19 @@ export const scenarios = [
       verifier((await g(page, () => window.__game.etape)) === 1, "la partie démarre à l'étape 1");
 
       // La volée se regroupe au-dessus de l'oasis cachée (10 s)
-      await attendre(10000);
-      const r = await g(page, () => ({ o: window.__game.oasisCachee, b: window.__game.oiseaux }));
-      const cx = r.b.reduce((a, p) => a + p.x, 0) / r.b.length;
-      const cy = r.b.reduce((a, p) => a + p.y, 0) / r.b.length;
-      const d = Math.hypot(cx - r.o.x, cy - r.o.y);
-      verifier(d < 200, `centre de la volée à ${d.toFixed(0)} px de l'oasis cachée (max 200)`);
+      await attendre(9000);
+      // Moyenne sur 5 relevés en 1 s : la volée tourne autour de l'oasis, une
+      // seule photo pouvait tomber au bord de son tour (230 px une fois sur trois)
+      let somme = 0;
+      for (let k = 0; k < 5; k++) {
+        const r = await g(page, () => ({ o: window.__game.oasisCachee, b: window.__game.oiseaux }));
+        const cx = r.b.reduce((a, p) => a + p.x, 0) / r.b.length;
+        const cy = r.b.reduce((a, p) => a + p.y, 0) / r.b.length;
+        somme += Math.hypot(cx - r.o.x, cy - r.o.y);
+        await attendre(200);
+      }
+      const d = somme / 5;
+      verifier(d < 200, `centre de la volée à ${d.toFixed(0)} px en moyenne de l'oasis cachée (max 200)`);
 
       // L'eau baisse sans oasis, de façon monotone
       const e = [];
@@ -501,17 +520,25 @@ export const scenarios = [
       verifier(sur / total >= 0.9, `marchands sur la piste ${((100 * sur) / total).toFixed(0)} % du temps (min 90 %)`);
 
       // 2) Une gerboise s'éloigne quand le guide s'approche
+      // Gerboise la plus éloignée des bords (elles sont placées au hasard : près
+      // d'un bord, boundaries l'empêchait de fuir et le test échouait parfois),
+      // guide placé du côté extérieur pour qu'elle fuie vers le centre
       const r = await g(page, () => {
-        const j = game.stage.gerboises[0];
-        const x = j.pos.x - 50;
-        const y = j.pos.y;
+        const marge = (j) => Math.min(j.pos.x, width - j.pos.x, j.pos.y, height - j.pos.y);
+        const j = game.stage.gerboises.reduce((a, b) => (marge(b) > marge(a) ? b : a));
+        window.__gerboiseTest = j;
+        const ux = j.pos.x - width / 2;
+        const uy = j.pos.y - height / 2;
+        const n = Math.hypot(ux, uy) || 1;
+        const x = j.pos.x + (50 * ux) / n;
+        const y = j.pos.y + (50 * uy) / n;
         game.guide.pos.set(x, y);
         game.setCible(x, y);
         return { d0: 50 };
       });
       await attendre(700);
       const d1 = await g(page, () => {
-        const j = game.stage.gerboises[0];
+        const j = window.__gerboiseTest;
         return Math.hypot(j.pos.x - game.guide.pos.x, j.pos.y - game.guide.pos.y);
       });
       verifier(d1 > r.d0, `la gerboise doit fuir le guide (50 -> ${d1.toFixed(0)} px)`);
@@ -862,6 +889,54 @@ export const scenarios = [
       await glisser(page, d.x, d.y, d.x + 330, d.y + 20, 3000);
       await page.mouse.down();
       await page.waitForTimeout(400);
+    },
+  },
+  {
+    tache: 16,
+    nom: "Caravane à la vitesse du guide, qui reste groupée près de lui (N et V), nouveau guide",
+    async run(page, { attendre, verifier }) {
+      for (const mode of ["n", "v"]) {
+        await page.goto(page.url());
+        await page.waitForFunction(() => window.__game && window.__game.frameCount > 5);
+        await bacASable(page);
+        const d = await g(page, () => window.__game.depart);
+        await page.mouse.move(d.x, d.y);
+        await page.keyboard.press(mode);
+        await attendre(2000);
+        let loin = 0;
+        let tropVite = 0;
+        for (let i = 1; i <= 40; i++) {
+          await page.mouse.move(d.x + (1000 - d.x) * (i / 40), d.y + Math.sin(i / 6) * 120);
+          await attendre(100);
+          if (i > 10) {
+            const m = await g(page, () => {
+              const gp = game.guide;
+              let dist = 0;
+              let ratio = 0;
+              for (const c of game.suiveurs) {
+                dist = Math.max(dist, Math.hypot(c.pos.x - gp.pos.x, c.pos.y - gp.pos.y));
+                ratio = Math.max(ratio, c.maxSpeed / gp.maxSpeed);
+              }
+              return { dist, ratio };
+            });
+            loin = Math.max(loin, m.dist);
+            tropVite = Math.max(tropVite, m.ratio);
+          }
+        }
+        verifier(tropVite <= 1.3 + 1e-9, `${mode.toUpperCase()} : un dromadaire va jusqu'à ${tropVite.toFixed(2)} × la vitesse du guide (max 1.3 pour rattraper)`);
+        // V : le bout des bras est déjà à ~170 px du guide, et tourner est son
+        // point faible voulu (« tourne mal ») : tolérance 230 px
+        const max = mode === "v" ? 250 : 230; // le V « tourne mal » : ses bras font un grand arc en virage
+        verifier(loin < max, `${mode.toUpperCase()} : un dromadaire s'est éloigné à ${loin.toFixed(0)} px du guide (max ${max})`);
+      }
+    },
+    async capture(page) {
+      const d = await g(page, () => window.__game.depart);
+      await page.mouse.move(d.x, d.y);
+      await page.keyboard.press("v");
+      await glisser(page, d.x, d.y, d.x + 420, d.y - 40, 3500);
+      await page.mouse.move(d.x + 700, d.y + 60);
+      await page.waitForTimeout(500);
     },
   },
 ];

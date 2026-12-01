@@ -12,7 +12,7 @@ class Formation {
 
   // Avantage / risque de chaque formation, affichés dans le HUD
   static RESUMES = {
-    N: "ramasse large, passe mal les gorges",
+    N: "ramasse large, mais s'étale : proie des chacals",
     L: "passe les gorges, queue exposée aux chacals",
     V: "protège les faibles, +30 % d'eau, tourne mal",
   };
@@ -64,7 +64,9 @@ class Formation {
   calculerPlacesV(guide, nb, fx, fy, s, nbFaibles = 0) {
     // Espacement plus grand que la distance de séparation, pour que separate
     // ne repousse pas un dromadaire qui est déjà à sa place
-    const esp = Math.max(45, s.distSeparation + 5);
+    // Espacement 30 px (au lieu de 45) et bras ouverts à 0.6 : un V plus serré,
+    // qui reste près du guide (retour de l'étudiant : le V s'étirait trop loin)
+    const esp = Math.max(30, s.distSeparation * 0.75);
     const rx = -fy; // vecteur « côté droit » du guide
     const ry = fx;
     while (this.places.length < nb) this.places.push(createVector(0, 0));
@@ -77,7 +79,7 @@ class Formation {
       const rang = Math.floor(i / 2) + 1; // 1, 1, 2, 2, 3, 3...
       const cote = i % 2 === 0 ? -1 : 1; // alternance gauche / droite
       const recul = rang * esp;
-      const decalage = cote * rang * esp * 0.75; // bras du V ouverts à ~37°
+      const decalage = cote * rang * esp * 0.6; // bras du V ouverts à ~31°
       this.places[i].set(guide.pos.x - fx * recul + rx * decalage, guide.pos.y - fy * recul + ry * decalage);
     }
   }

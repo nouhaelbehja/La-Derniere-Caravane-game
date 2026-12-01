@@ -19,9 +19,10 @@ class Game {
     return a.pos.y - b.pos.y;
   }
 
-  constructor(settings, police, sauterMenu = false) {
+  constructor(settings, police, sauterMenu = false, sons = null) {
     this.s = settings;
     this.police = police;
+    this.sons = sons || new Sons(); // effets sonores (touche M pour couper)
     this.formation = new Formation();
     this.bacASable = false;
     this.reset();
@@ -291,7 +292,10 @@ class Game {
       this.chocs += c.chocs - avant;
       // Un choc blesse le dromadaire : 1 point d'eau pour le soigner
       this.eau -= c.chocs - avant;
-      if (c.chocs > avant) this.annoncer(c.pos.x, c.pos.y, "−1 eau", "#ff7a6a");
+      if (c.chocs > avant) {
+        this.annoncer(c.pos.x, c.pos.y, "−1 eau", "#ff7a6a");
+        this.sons.choc();
+      }
     }
 
     // Dromadaires égarés : ils errent, et reviennent si le guide passe à moins de 60 px
@@ -305,6 +309,7 @@ class Game {
         c.egare = false;
         troupeauChange = true;
         this.annoncer(c.pos.x, c.pos.y, "Retrouvé !", "#7be07b");
+        this.sons.retrouve();
       }
     }
 
@@ -325,10 +330,12 @@ class Game {
           this.perdus++;
           j.repos = 240; // 4 s repu
           this.annoncer(c.pos.x, c.pos.y, "Perdu…", "#ff5a4a");
+          this.sons.perdu();
         } else {
           c.egare = true;
           j.repos = 150; // 2.5 s : il s'éloigne
           this.annoncer(c.pos.x, c.pos.y, "Égaré !", "#ff9a4a");
+          this.sons.attaque();
         }
         j.cible = null;
         troupeauChange = true;
@@ -341,6 +348,7 @@ class Game {
     if (this.camels.length === 0 && this.stage.numero !== 0) {
       this.etat = Game.ETATS.LOST;
       this.raisonDefaite = "Tous les dromadaires sont perdus.";
+      this.sons.defaite();
     }
 
     // Tempête (étape 3) : un dromadaire pris dedans peut s'égarer.
@@ -373,6 +381,7 @@ class Game {
         m.aDonne = true;
         this.eau = Math.min(100, this.eau + 15);
         this.annoncer(m.pos.x, m.pos.y, "+15 eau (marchand)", "#7fd0ff");
+        this.sons.marchand();
       }
     }
     for (const j of st.gerboises) {
@@ -439,6 +448,7 @@ class Game {
     for (let i = outres.length - 1; i >= 0; i--) {
       if (this.estProche(g, outres[i], 22) || this.suiveurs.some((c) => this.estProche(c, outres[i], rayonCamel))) {
         this.annoncer(outres[i].pos.x, outres[i].pos.y, `+${WaterSkin.GAIN} eau`, "#7fd0ff");
+        this.sons.eau();
         outres.splice(i, 1);
         this.eau += WaterSkin.GAIN;
       }
@@ -451,6 +461,7 @@ class Game {
         o.utilisee = true;
         this.eau = 100;
         this.annoncer(o.pos.x, o.pos.y - o.r, "Oasis : eau pleine !", "#7fd0ff");
+        this.sons.oasis();
       }
     }
 
@@ -458,6 +469,7 @@ class Game {
     if (this.eau <= 0) {
       this.etat = Game.ETATS.LOST;
       this.raisonDefaite = "La caravane n'a plus d'eau.";
+      this.sons.defaite();
     }
   }
 
@@ -471,9 +483,11 @@ class Game {
     // jouant (trace : traces/tache-14/ratés/sortie-impossible-capture-etudiant.png).
     if ((n === 1 || n === 2) && g.pos.x > width - Game.LARGEUR_SORTIE) {
       this.chargerEtape(n + 1, true);
+      this.sons.etape();
     } else if (n === 3 && this.estProche(g, this.stage.oasisFinale, this.stage.oasisFinale.r)) {
       this.etat = Game.ETATS.WON;
       this.preparerArrivee();
+      this.sons.victoire();
     }
   }
 
@@ -531,6 +545,7 @@ class Game {
       pop();
     }
     this.formation.show(this.s, this.guide, this.suiveurs);
+    this.dessinerDestination();
     for (const d of this.poussieres) d.show();
     if (this.torcheActive) {
       // Halo de la torche : lumière chaude autour du guide
@@ -569,6 +584,24 @@ class Game {
     for (const l of this.lumieres) l.show();
     for (const t of this.textes) t.show();
     this.dessinerSortie();
+  }
+
+  // Repère au sol à l'endroit visé par la souris (comme dans les jeux d'action
+  // vus de dessus) : visible tant que le guide n'y est pas arrivé
+  dessinerDestination() {
+    if (this.etat !== Game.ETATS.PLAYING || this.estProche(this.guide, { pos: this.cible }, 25)) return;
+    push();
+    translate(this.cible.x, this.cible.y);
+    const t = (frameCount % 40) / 40;
+    noFill();
+    stroke(255, 205, 60, 220 * (1 - t));
+    strokeWeight(3);
+    ellipse(0, 0, 14 + t * 26, (14 + t * 26) * 0.5);
+    stroke(255, 205, 60, 220);
+    strokeWeight(2);
+    line(-5, 0, 5, 0);
+    line(0, -3, 0, 3);
+    pop();
   }
 
   // Crépuscule : voile orangé. Nuit : obscurité, sauf un halo autour du guide

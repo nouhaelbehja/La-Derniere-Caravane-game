@@ -53,6 +53,7 @@ const DEFINITIONS_SLIDERS = [
 let couleurSable; // pré-calculée dans setup() (P5JS_BEST_PRACTICES 2.5)
 let police; // Inconsolata (licence OFL), pour textToPoints
 let game;
+const sons = new Sons(); // effets sonores synthétisés (touche M pour couper)
 
 function preload() {
   police = loadFont("assets/inconsolata.otf");
@@ -65,7 +66,7 @@ function setup() {
   couleurSable = color(217, 183, 126);
   // ?test dans l'URL : l'outil de vérification saute l'écran de menu
   const sauterMenu = new URLSearchParams(window.location.search).has("test");
-  game = new Game(settings, police, sauterMenu);
+  game = new Game(settings, police, sauterMenu, sons);
   hud = new Hud();
   panneau = new SettingsPanel(DEFINITIONS_SLIDERS, settings, (actif) => {
     Vehicle.debug = actif;
@@ -99,6 +100,7 @@ function mouseDragged(event) {
 
 function mousePressed(event) {
   if (panneau.contient(event.target)) return;
+  sons.demarrer(); // le navigateur n'autorise le son qu'après un geste du joueur
   if (game.etat === Game.ETATS.MENU) {
     game.demarrer();
     return;
@@ -113,6 +115,11 @@ function mouseReleased() {
 
 // ----- Clavier -----
 function keyPressed() {
+  sons.demarrer();
+  if (key === "m" || key === "M") {
+    sons.basculer();
+    return;
+  }
   if (keyCode === ENTER) {
     game.demarrer();
     return;

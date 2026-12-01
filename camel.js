@@ -2,6 +2,13 @@
 // Il n'a pas de comportement de base à lui : il COMBINE ceux de Vehicle
 // selon la formation choisie par le joueur (cibles et poids fournis par Formation).
 class Camel extends Vehicle {
+  // Poids arrive × RAPPEL quand le dromadaire est à plus de 100 px de sa place (N).
+  // Choix de l'étudiant (2026-12-01) : caravane collée au guide (×3) plutôt que
+  // le risque « le troupeau passe mal les gorges ». Mesures (frames de passage
+  // de la gorge N / L ; écart max au guide en virage) :
+  //   ×1 : 852 / 283 ; 288 px   ×2 : 526 / 284 ; 286 px   ×3 : 295 / 281 ; 214 px
+  static RAPPEL = 3;
+
   constructor(x, y, faible = false) {
     // maxSpeed 5 (> 4 du guide) : un dromadaire distancé peut rattraper le guide.
     // maxForce 0.3 : il tourne un peu plus vite que le guide (0.25).
@@ -23,6 +30,16 @@ class Camel extends Vehicle {
     this.chocs = 0;
     // Carré de la distance à sa cible de formation (pour repérer les distancés)
     this.ecart2 = 0;
+  }
+
+  // Vitesse max d'un dromadaire de la caravane : LA MÊME que celle du guide
+  // (retour de l'étudiant : avant, 5 contre 4, les dromadaires partaient devant
+  // ou s'étiraient). Seul un dromadaire en retard (à plus de 60 px de sa cible
+  // de formation) accélère à × 1.3 pour revenir ; un faible reste un peu plus lent (× 0.95).
+  // C'est seulement la valeur de maxSpeed : les comportements ne changent pas.
+  vitesseCaravane(game) {
+    const enRetard = this.ecart2 > 60 * 60;
+    return game.guide.maxSpeed * (this.faible ? 0.95 : 1) * (enRetard ? 1.3 : 1);
   }
 
   // Mémorise le carré de la distance à la cible de formation
@@ -61,12 +78,14 @@ class Camel extends Vehicle {
       this.etat = "égaré : wander";
       return;
     }
-    this.maxSpeed = this.vitesseNormale;
+    this.maxSpeed = this.vitesseCaravane(game);
     this.maxForce = 0.3;
 
     // avoid, dans toutes les formations (poids du slider, 3 par défaut, repère
     // du prof) : ne pas rentrer dans un rocher passe avant la formation.
     const fAvoid = this.avoid(game.stage.rochers);
+    // Un rocher le gêne-t-il en ce moment ? (sert au choix du poids de rappel en N)
+    this.gene = fAvoid.magSq() > 0;
     fAvoid.mult(s.poidsAvoid);
     this.applyForce(fAvoid);
 
@@ -84,7 +103,7 @@ class Camel extends Vehicle {
       // Avec le freinage de 100 px, un dromadaire à 40 px de celui de devant
       // n'allait qu'à 1/4 de sa vitesse : le retard s'additionnait le long de la
       // file (retour de l'étudiant à l'étape 2).
-      this.maxSpeed = this.vitesseNormale * 1.2;
+      this.maxSpeed = this.vitesseCaravane(game) * 1.1;
       this.maxForce = 0.6;
       this.rayonZoneDeFreinage = s.distFile * 3;
       const f = this.arrive(devant, s.distFile);
@@ -133,7 +152,17 @@ class Camel extends Vehicle {
     // Poids 0.25 (repère du prof pour arrive, exemple 6) : un suivi souple,
     // qui laisse la séparation organiser le troupeau.
     const fArrive = this.arrive(formation.pointDerriere);
-    fArrive.mult(s.poidsArrive);
+    // Rappel (« laisse ») : un dromadaire à plus de 100 px du point derrière le
+    // guide reçoit un poids arrive × 4 jusqu'à ce qu'il revienne. Sinon, avec 0.25,
+    // le troupeau lancé continuait tout droit quand le guide tournait et finissait
+    // à 273 px de lui (trace : traces/tache-16/ratés/). C'est le choix du POIDS,
+    // pas un nouvel algorithme : arrive reste celui du cours.
+    // Pas de rappel quand un rocher le gêne : dans une gorge, le troupeau ne
+    // force pas le passage et s'entasse contre le mur (risque voulu du N).
+    // Mesures : rappel ×4 partout -> le N passait la gorge plus vite que la file
+    // L (153 contre 283 frames), le risque du N disparaissait.
+    const rappel = this.ecart2 > 100 * 100 && !this.gene ? Camel.RAPPEL : 1;
+    fArrive.mult(s.poidsArrive * rappel);
 
     // Règle « garder ses distances » : separate entre dromadaires.
     // Poids 0.5 (repère du prof, exemple 6) : plus fort que arrive pour que

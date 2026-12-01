@@ -37,42 +37,68 @@ class Guide extends Vehicle {
 
   show() {
     const h = 12; // hauteur du corps au-dessus du sol (vue 3/4)
-    const marche = this.vel.magSq() > 0.05 ? frameCount * 0.3 : 0;
+    const v = this.vel.mag();
+    const marche = v > 0.22 ? frameCount * 0.3 : 0;
     push();
     translate(this.pos.x, this.pos.y);
-    ombrePortee(26, 14, 6, 2);
-    pattes([[0, -4], [0, 4]], this.cap, h, "#3a2a20", 3, marche);
+    // Anneau doré au sol : repère du personnage joué (il pulse doucement)
+    noFill();
+    stroke(255, 205, 60, 200);
+    strokeWeight(3);
+    const pulse = 1 + Math.sin(frameCount * 0.12) * 0.06;
+    ellipse(0, 0, 40 * pulse, 20 * pulse);
+    ombrePortee(26, 12, 6, 2);
+    pattes([[2, -4], [2, 4]], this.cap, h, "#1c1c3a", 3, marche);
     translate(0, -h);
     rotate(this.cap);
-    // Bâton de marche (et flamme de la torche quand elle est allumée)
-    traitContoure(2, 10, 22, 10, 3, "#8b5a2b");
+    // Bâton de marche avec un pompon bleu (et la flamme si la torche est allumée)
+    traitContoure(4, 11, 26, 11, 3, "#7a4a20");
     if (this.torche) {
       noStroke();
       fill(255, 140, 30, 200);
-      circle(23, 10, 12 + Math.sin(frameCount * 0.5) * 2);
-      fill(255, 230, 120);
-      circle(23, 10, 6);
+      circle(27, 11, 13 + Math.sin(frameCount * 0.5) * 2);
+      fill(255, 235, 130);
+      circle(27, 11, 6);
+    } else {
+      contour(1.5);
+      fill("#2e86c1");
+      circle(26, 11, 6);
     }
-    // Cape bleu indigo, avec un dégradé d'ombre pour le volume
+    // Grande robe indigo de Touareg, qui flotte derrière lui quand il marche
+    const flotte = Math.sin(frameCount * 0.25) * Math.min(v, 4) * 1.2;
     contour(2.5);
-    fill("#3a3fa8");
-    ellipse(-2, 0, 26, 24);
-    noStroke();
-    fill("#2b2f80");
-    arc(-2, 0, 26, 24, HALF_PI, PI + HALF_PI, OPEN);
-    // Écharpe rouge sur les épaules
+    fill("#24307a");
+    beginShape();
+    vertex(9, 0);
+    bezierVertex(9, -13, -6, -14, -14, -10);
+    vertex(-24, -4 + flotte);
+    vertex(-25, 3 + flotte);
+    vertex(-14, 10);
+    bezierVertex(-6, 14, 9, 13, 9, 0);
+    endShape(CLOSE);
+    // Liseré doré et ceinture rouge
+    noFill();
+    stroke("#f2c14e");
+    strokeWeight(1.5);
+    arc(-3, 0, 20, 20, HALF_PI + 0.3, PI + HALF_PI - 0.3);
     contour(2);
-    fill("#d94a3a");
-    arc(-2, 0, 26, 24, -0.9, 0.9, CHORD);
-    // Tête : turban blanc avec un pan orange et un reflet
-    contour(2.5);
-    fill("#f5efe0");
-    circle(4, 0, 15);
+    fill("#c0392b");
+    rect(-3, -11, 5, 22, 2);
+    // Bras (manches) de chaque côté
+    fill("#2c3a90");
+    ellipse(2, -11, 9, 7);
+    ellipse(2, 11, 9, 7);
+    // Tête : chèche indigo (tagelmust) avec la fente des yeux, vue de dessus
+    fill("#1b2363");
+    circle(4, 0, 16);
     noStroke();
-    fill("#f0a030");
-    circle(7, -3, 5);
-    fill(255, 255, 255, 180);
-    circle(1, -3, 4);
+    fill("#d9a066");
+    rect(8, -4, 3, 8, 1); // visage visible par la fente
+    fill(20);
+    circle(10, -2, 1.8);
+    circle(10, 2, 1.8);
+    fill(255, 255, 255, 90);
+    circle(1, -3, 5); // reflet sur le tissu
     pop();
 
     if (Vehicle.debug) {

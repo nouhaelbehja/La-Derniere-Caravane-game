@@ -440,3 +440,17 @@ Ajoutée le 2026-11-30 sur retour de l'étudiant. Les algorithmes du cours sont 
 - **Tempête.** Colonne de sable dessinée après l'obscurité de la nuit, zone dangereuse au sol en pointillés, pastille « Tempête proche : passe en V ».
 
 **Critères de test.** Premier de la file = dromadaire le plus proche du guide. Pendant 5 s de marche, plus grand écart entre deux voisins de file < distFile + 25. Pire cas toujours ≥ 30 FPS.
+
+## Tâche 16 — Caravane à la vitesse du guide, groupée près de lui, nouveau guide, sons [DONE]
+
+Ajoutée le 2026-12-01 sur retour de l'étudiant. Les algorithmes du cours sont inchangés : seuls des réglages et le choix des poids changent.
+
+- **Vitesse.** maxSpeed d'un dromadaire = maxSpeed du guide. × 1.3 seulement s'il est à plus de 60 px de sa cible de formation (pour rattraper), × 0.95 pour un faible.
+- **Rappel en N.** Poids arrive × 3 quand le dromadaire est à plus de 100 px du point derrière, sauf si un rocher le gêne.
+  - Choix de l'étudiant entre trois options mesurées : la caravane reste collée au guide, au prix d'un risque « gorges » du troupeau N devenu faible.
+  - Le résumé HUD de N devient « ramasse large, mais s'étale : proie des chacals ».
+- **V plus serré.** Espacement 30 px au lieu de 45, bras ouverts à 0.6.
+- **Guide redessiné.** Robe indigo de Touareg qui flotte, chèche, ceinture rouge, anneau doré au sol, repère de destination au sol.
+- **Sons synthétisés** (Web Audio, aucun fichier) : eau, oasis, marchand, attaque, perte, retour, choc, étape, victoire, défaite. Touche M pour couper.
+
+**Critères de test.** Vitesse ≤ 1.3 × celle du guide. Écart au guide pendant une marche sinueuse < 230 px (N) et < 250 px (V). Gorge traversée en N et en L.

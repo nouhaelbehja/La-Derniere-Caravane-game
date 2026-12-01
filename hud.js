@@ -221,7 +221,7 @@ class Hud {
     text("Entrée ou clic pour partir", width / 2, height * 0.78);
     fill(255, 244, 220, 180);
     textSize(14);
-    text("P pause · R recommencer · D debug · B bac à sable · O rocher · W chacal · Réglages en haut à droite", width / 2, height * 0.86);
+    text("P pause · R recommencer · M son · D debug · B bac à sable · O rocher · W chacal · Réglages en haut à droite", width / 2, height * 0.86);
     pop();
   }
 

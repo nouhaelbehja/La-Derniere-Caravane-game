@@ -300,3 +300,16 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
   - modifiés : `dessin.js`, `camel.js`, `guide.js`, `jackal.js`, `rock.js`, `oasis.js`, `merchant.js`, `jerboa.js`, `waterSkin.js`, `bird.js`, `storm.js`, `decor.js`, `stage.js`, `game.js`, `hud.js`, `index.html`, `tools/scenarios.mjs`.
 - Résultats des tests : `npm run verify -- --tache 15` passe. Plus grand écart dans la file en marche : 33 px (max 45). Pire cas ≈ 59 FPS en headless.
 - Prochaines étapes : publication (en attente de l'URL et de l'accord), README et vidéo par l'étudiant. La question d'équilibrage (durée, eau, chacals) attend sa réponse.
+
+### Passation #16 — 2026-12-01
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Demande de l'étudiant : caravane à la vitesse du guide, pas éloignée ni étirée en V, nouveau guide, travail plus abouti (il a comparé avec les vidéos de ses collègues ; seuls les titres étaient lisibles).
+- Travail effectué : tâche 16 (voir la spec).
+- Décision de l'étudiant : rappel ×3. Mesures dans `camel.js` (`Camel.RAPPEL`).
+- Tests stabilisés :
+  - volée : moyenne sur 5 relevés ;
+  - gerboise : la plus éloignée des bords ;
+  - gorge : temps de passage mesuré en frames.
+- Trace : `traces/tache-16/ratés/` (troupeau resté à 273 px du guide après un virage, avant le rappel).
+- Résultats des tests : `npm run verify -- --tache 16` passe (tâches 1 à 11 et 14 à 16), pire cas 59.6 FPS en headless.
+- Prochaines étapes : URGENT, rendu aujourd'hui. Publication (URL du dépôt et accord), README et vidéo par l'étudiant.

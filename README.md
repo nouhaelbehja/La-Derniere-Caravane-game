@@ -5,7 +5,11 @@ Ce projet est un mini-jeu réalisé avec **JavaScript et p5.js** dans le cadre d
 
 Le but est de guider une caravane de dromadaires dans le désert jusqu'à l'oasis finale, tout en évitant les dangers.
 
+**Jouer en ligne** : https://nouhaelbehja.github.io/La-Derniere-Caravane-game/
+
 **Vidéo de démonstration** : https://youtu.be/aRMNtfo2fNs
+
+**Code source** : https://github.com/nouhaelbehja/La-Derniere-Caravane-game
 
 ## Fonctionnement du jeu
 - Le guide suit les mouvements de la souris.

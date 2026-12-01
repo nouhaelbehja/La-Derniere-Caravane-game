@@ -7,6 +7,9 @@ class Sons {
   constructor() {
     this.ctx = null;
     this.actif = true;
+    // Sortie audio : les haut-parleurs par défaut. L'outil tools/video.mjs la
+    // remplace par un mélangeur pour enregistrer les bruitages dans la vidéo.
+    this.sortie = null;
   }
 
   demarrer() {
@@ -32,7 +35,7 @@ class Sons {
     g.gain.setValueAtTime(volume, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + duree);
     o.connect(g);
-    g.connect(this.ctx.destination);
+    g.connect(this.sortie || this.ctx.destination);
     o.start(t);
     o.stop(t + duree);
   }

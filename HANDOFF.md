@@ -323,3 +323,14 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
   - Jeu : la tempête n'est plus dessinée sur l'écran de victoire, où elle cachait le mot OASIS.
 - Résultats des tests : `npm run verify -- --tache 16` passe.
 - Prochaines étapes : l'étudiant met la vidéo sur YouTube, crée le dépôt GitHub (push et Pages avec son accord) et écrit le README.
+
+### Passation #18 — 2026-12-01
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Demande de l'étudiant : explications écrites, musique sans droits, rythme constant un peu rapide, vidéo pas trop longue.
+- Travail effectué : `tools/video.mjs` réécrit.
+  - Légendes sur deux lignes (titre + explication), lisibles au moins 3.5 s.
+  - Rythme constant : la cible du guide avance à 3.8 px/frame dans draw(), guide à 4.6.
+  - Musique composée par programme (gamme hijaz sur la, bourdon la–mi, darbouka maqsoum, 100 battements/min), mixée avec les bruitages du jeu. `Sons.sortie` permet de router le son vers l'enregistrement.
+  - `video/description-youtube.txt` est généré, avec les moments clés minutés.
+- Résultat : `video/la-derniere-caravane.webm`, environ 39 s, image et son (piste audio vérifiée). La durée n'est pas inscrite dans l'en-tête WebM (limite de MediaRecorder), YouTube la recalcule.
+- Résultats des tests : `npm run verify -- --tache 16` passe.

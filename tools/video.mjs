@@ -1,20 +1,27 @@
-// Outil de DÉVELOPPEMENT : enregistre une vidéo de démonstration (< 60 s) du jeu.
-// Usage : npm run video  ->  video/la-derniere-caravane.webm
+// Outil de DÉVELOPPEMENT : enregistre une vidéo de démonstration (≈ 40 s) du jeu.
+// Usage : npm run video
+//   -> video/la-derniere-caravane.webm (image + musique + bruitages)
+//   -> video/description-youtube.txt (texte à coller dans la description YouTube)
 //
-// Une partie est jouée automatiquement (souris et touches simulées, comme un
-// joueur) en suivant le plan de tournage de CHECKLIST_RENDU.md. L'image du
-// canvas est filmée par le navigateur lui-même (MediaRecorder sur
-// canvas.captureStream), puis récupérée comme un téléchargement.
-// Des légendes sont dessinées dans le canvas pour expliquer chaque comportement.
-import { mkdirSync } from "node:fs";
+// Une partie est jouée automatiquement en suivant le plan de CHECKLIST_RENDU.md.
+// - Rythme constant : la cible du guide avance à vitesse fixe, image par image
+//   (dans draw()), au lieu de mouvements de souris saccadés.
+// - Explications écrites : un titre et une phrase dessinés dans le canvas.
+// - Musique : composée par programme (Web Audio), donc libre de tout droit.
+// L'image et le son sont filmés par le navigateur (MediaRecorder).
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { startServer, PORT } from "./serve.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SORTIE = path.join(ROOT, "video", "la-derniere-caravane.webm");
-mkdirSync(path.dirname(SORTIE), { recursive: true });
+const DOSSIER = path.join(ROOT, "video");
+const SORTIE = path.join(DOSSIER, "la-derniere-caravane.webm");
+mkdirSync(DOSSIER, { recursive: true });
+
+const VITESSE_CIBLE = 3.8; // px par frame : rythme de la démonstration, le même du début à la fin
+const LECTURE_MIN = 3500; // ms : chaque explication reste lisible au moins ce temps
 
 let serveur = null;
 try {
@@ -23,142 +30,278 @@ try {
   serveur = await startServer();
 }
 
-const navigateur = await chromium.launch({ channel: "msedge", headless: true });
+const navigateur = await chromium.launch({
+  channel: "msedge",
+  headless: true,
+  args: ["--autoplay-policy=no-user-gesture-required"],
+});
 const page = await navigateur.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, acceptDownloads: true });
 await page.goto(`http://localhost:${PORT}/`);
 await page.waitForFunction(() => window.__game && window.__game.frameCount > 5);
+await page.keyboard.press("Shift"); // geste du « joueur » : autorise l'audio
+await page.evaluate(() => sons.demarrer());
 
-// Légende dessinée dans le canvas après chaque image du jeu (elle est donc filmée)
-await page.evaluate(() => {
+// ---------- Dans la page : légendes, trajet à vitesse constante, musique ----------
+await page.evaluate((vitesse) => {
+  // 1) Légende (titre + explication) dessinée après chaque image du jeu
+  window.__legende = null;
+  // 2) Trajet : la cible du guide avance vers un point à vitesse constante
+  window.__trajet = null;
   const drawOriginal = window.draw;
-  window.__legende = "";
   window.draw = function () {
+    const t = window.__trajet;
+    if (t && game.etat === "PLAYING") {
+      const c = game.cible;
+      const dx = t.x - c.x;
+      const dy = t.y - c.y;
+      const d = Math.hypot(dx, dy);
+      if (d <= vitesse) {
+        game.setCible(t.x, t.y);
+        window.__trajet = null;
+      } else {
+        game.setCible(c.x + (dx / d) * vitesse, c.y + (dy / d) * vitesse);
+      }
+    }
     drawOriginal();
-    if (!window.__legende) return;
+    const lg = window.__legende;
+    if (!lg) return;
     push();
-    textSize(22);
+    textAlign(CENTER, CENTER);
     textStyle(BOLD);
-    const l = textWidth(window.__legende) + 48;
+    textSize(24);
+    const l1 = textWidth(lg.titre);
+    textStyle(NORMAL);
+    textSize(17);
+    const l = Math.max(l1, textWidth(lg.texte)) + 56;
     stroke(59, 36, 20);
     strokeWeight(3);
-    fill(43, 29, 18, 230);
-    rect(width / 2 - l / 2, 78, l, 46, 12);
+    fill(43, 29, 18, 235);
+    rect(width / 2 - l / 2, 74, l, 76, 14);
     noStroke();
-    fill(255, 220, 140);
-    textAlign(CENTER, CENTER);
-    text(window.__legende, width / 2, 101);
+    fill(255, 210, 110);
+    textStyle(BOLD);
+    textSize(24);
+    text(lg.titre, width / 2, 98);
+    fill(255, 244, 225);
+    textStyle(NORMAL);
+    textSize(17);
+    text(lg.texte, width / 2, 127);
     pop();
   };
-});
 
-const legende = (t) => page.evaluate((t) => (window.__legende = t), t);
-const attendre = (ms) => page.waitForTimeout(ms);
-const largeur = 1280;
-const hauteur = 720;
-let souris = { x: largeur / 2, y: hauteur / 2 };
-async function aller(x, y, ms) {
-  const n = Math.max(1, Math.round(ms / 40));
-  const x0 = souris.x;
-  const y0 = souris.y;
-  for (let i = 1; i <= n; i++) {
-    await page.mouse.move(x0 + ((x - x0) * i) / n, y0 + ((y - y0) * i) / n);
-    await attendre(40);
+  // 3) Mélangeur audio : bruitages du jeu + musique -> haut-parleurs ET enregistrement
+  const ctx = sons.ctx;
+  const melange = ctx.createGain();
+  const enregistrement = ctx.createMediaStreamDestination();
+  melange.connect(enregistrement);
+  melange.connect(ctx.destination);
+  sons.sortie = melange;
+  window.__audioFlux = enregistrement.stream;
+
+  // 4) Musique libre de droits, composée ici : gamme orientale (hijaz sur la),
+  //    bourdon la–mi et rythme de darbouka (maqsoum), 100 battements/min
+  const musique = ctx.createGain();
+  musique.connect(melange);
+  const t0 = ctx.currentTime + 0.1;
+  const duree = 62;
+  musique.gain.setValueAtTime(0, t0);
+  musique.gain.linearRampToValueAtTime(0.55, t0 + 2);
+  window.__finMusique = (dans) => {
+    const t = ctx.currentTime;
+    musique.gain.setValueAtTime(musique.gain.value, t);
+    musique.gain.linearRampToValueAtTime(0, t + dans);
+  };
+  // Bourdon : deux notes graves tenues, filtrées pour rester douces
+  const filtre = ctx.createBiquadFilter();
+  filtre.type = "lowpass";
+  filtre.frequency.value = 500;
+  filtre.connect(musique);
+  for (const [f, v] of [[110, 0.05], [164.81, 0.035]]) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "sawtooth";
+    o.frequency.value = f;
+    g.gain.value = v;
+    o.connect(g);
+    g.connect(filtre);
+    o.start(t0);
+    o.stop(t0 + duree);
   }
-  souris = { x, y };
-}
+  const croche = 0.3; // 100 battements/min
+  const note = (f, debut, longueur, vol, type = "triangle") => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f, debut);
+    // léger vibrato
+    const lfo = ctx.createOscillator();
+    const lg = ctx.createGain();
+    lfo.frequency.value = 5.5;
+    lg.gain.value = f * 0.006;
+    lfo.connect(lg);
+    lg.connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, debut);
+    g.gain.exponentialRampToValueAtTime(vol, debut + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, debut + longueur);
+    o.connect(g);
+    g.connect(musique);
+    o.start(debut);
+    lfo.start(debut);
+    o.stop(debut + longueur + 0.05);
+    lfo.stop(debut + longueur + 0.05);
+  };
+  // Gamme hijaz sur la : la, si bémol, do dièse, ré, mi, fa, sol, la
+  const G = [440, 466.16, 554.37, 587.33, 659.25, 698.46, 783.99, 880];
+  // Mélodie de 16 croches (indices dans la gamme, -1 = silence), en boucle
+  const phrases = [
+    [0, -1, 1, 2, 3, -1, 2, 1, 2, -1, 1, 0, 1, -1, 0, -1],
+    [4, -1, 5, 4, 3, -1, 2, 3, 4, -1, 3, 2, 1, -1, 0, -1],
+    [7, -1, 6, 5, 4, -1, 5, 4, 3, -1, 2, 3, 2, 1, 0, -1],
+  ];
+  let t = t0 + 2.4; // la mélodie entre après le bourdon
+  let k = 0;
+  while (t < t0 + duree - 1) {
+    const ph = phrases[k % phrases.length];
+    for (let i = 0; i < ph.length; i++) {
+      if (ph[i] >= 0) note(G[ph[i]], t + i * croche, croche * 1.6, 0.07);
+    }
+    t += ph.length * croche;
+    k++;
+  }
+  // Darbouka : « doum » (grave) et « tek » (sec), rythme maqsoum D T . T D . T .
+  const bruit = ctx.createBuffer(1, ctx.sampleRate * 0.1, ctx.sampleRate);
+  const donnees = bruit.getChannelData(0);
+  for (let i = 0; i < donnees.length; i++) donnees[i] = Math.random() * 2 - 1;
+  const doum = (debut) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.setValueAtTime(120, debut);
+    o.frequency.exponentialRampToValueAtTime(55, debut + 0.25);
+    g.gain.setValueAtTime(0.35, debut);
+    g.gain.exponentialRampToValueAtTime(0.001, debut + 0.3);
+    o.connect(g);
+    g.connect(musique);
+    o.start(debut);
+    o.stop(debut + 0.32);
+  };
+  const tek = (debut) => {
+    const s = ctx.createBufferSource();
+    s.buffer = bruit;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 2500;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.25, debut);
+    g.gain.exponentialRampToValueAtTime(0.001, debut + 0.08);
+    s.connect(bp);
+    bp.connect(g);
+    g.connect(musique);
+    s.start(debut);
+  };
+  const rythme = "DT.TD.T.";
+  for (let b = 0; t0 + b * croche < t0 + duree - 1; b++) {
+    const c = rythme[b % rythme.length];
+    if (c === "D") doum(t0 + b * croche);
+    else if (c === "T") tek(t0 + b * croche);
+  }
+}, VITESSE_CIBLE);
 
-// Démarrage de l'enregistrement du canvas (30 images/s)
+// ---------- Outils côté Node ----------
+const chapitres = [];
+let debutEnregistrement = 0;
+let derniereLegende = 0;
+async function legende(titre, texte) {
+  // Laisse le temps de lire l'explication précédente
+  const reste = LECTURE_MIN - (Date.now() - derniereLegende);
+  if (derniereLegende && reste > 0) await page.waitForTimeout(reste);
+  derniereLegende = Date.now();
+  await page.evaluate((lg) => (window.__legende = lg), titre ? { titre, texte } : null);
+  if (titre) chapitres.push({ t: (Date.now() - debutEnregistrement) / 1000, titre, texte });
+}
+const attendre = (ms) => page.waitForTimeout(ms);
+// Le guide part vers (x, y) à vitesse constante ; on attend la fin du trajet
+async function aller(x, y) {
+  await page.evaluate(([x, y]) => (window.__trajet = { x, y }), [x, y]);
+  await page.waitForFunction(() => window.__trajet === null || game.etat !== "PLAYING", null, { timeout: 30000, polling: 50 });
+}
+const W = 1280;
+const H = 720;
+
+// ---------- Démarrage de l'enregistrement : image (30 i/s) + son ----------
 await page.evaluate(() => {
-  const flux = document.querySelector("canvas").captureStream(30);
-  const type = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
+  const image = document.querySelector("canvas").captureStream(30);
+  const flux = new MediaStream([...image.getVideoTracks(), ...window.__audioFlux.getAudioTracks()]);
+  const type = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus") ? "video/webm;codecs=vp9,opus" : "video/webm";
   window.__morceaux = [];
   window.__enregistreur = new MediaRecorder(flux, { mimeType: type, videoBitsPerSecond: 6000000 });
   window.__enregistreur.ondataavailable = (e) => e.data.size && window.__morceaux.push(e.data);
   window.__enregistreur.start(500);
 });
+debutEnregistrement = Date.now();
 
-// ----- 0–5 s : écran d'accueil -----
-await legende("La Dernière Caravane — steering behaviors avec p5.js");
+// Démonstration un peu plus rapide : le guide marche à 4.6 (au lieu de 4), la caravane le suit
+await page.evaluate(() => (settings.guideMaxSpeed = 4.6));
+
+// ----- Accueil -----
+await legende("La Dernière Caravane", "Un jeu de steering behaviors (Craig Reynolds) en p5.js");
 await attendre(2500);
 await page.keyboard.press("Enter");
 
-// ----- 5–15 s : troupeau N, suivi de leader non naïf, vu en debug -----
-const depart = await page.evaluate(() => ({ ...game.depart }));
-souris = { x: depart.x, y: depart.y };
-await page.mouse.move(depart.x, depart.y);
-await legende("Troupeau (N) : suivi de leader — arrive + separate + flee de l'avant");
+// ----- Étape 1 -----
+await legende("Troupeau (N) : suivi de leader non naïf", "arrive derrière le guide + separate + flee de la zone devant lui");
 await page.keyboard.press("d");
-await aller(largeur * 0.34, hauteur * 0.62, 2600);
+await aller(W * 0.33, H * 0.64);
 await page.keyboard.press("d");
-await aller(largeur * 0.42, hauteur * 0.45, 1400);
-
-// ----- 15–23 s : file L puis V -----
-await legende("File (L) : chacun fait arrive sur celui de devant");
+await legende("File (L)", "chaque dromadaire fait arrive sur celui qui le précède");
 await page.keyboard.press("l");
-await aller(largeur * 0.3, hauteur * 0.3, 2200);
-await legende("Formation en V : arrive sur des places décalées — les faibles au centre");
+await aller(W * 0.3, H * 0.3);
+await legende("Formation en V", "arrive sur des places décalées : les faibles sont protégés au centre");
 await page.keyboard.press("v");
-await aller(largeur * 0.5, hauteur * 0.55, 2200);
-
-// ----- 23–30 s : la volée d'oiseaux (flock) trahit l'oasis cachée -----
-await legende("La volée (flock + seek) tourne au-dessus de l'oasis cachée");
+await aller(W * 0.5, H * 0.52);
+await legende("Lire la nature", "la volée d'oiseaux (flock + seek) tourne au-dessus de l'oasis cachée");
 await page.keyboard.press("n");
 const oasis = await page.evaluate(() => {
   const o = game.stage.oasisCachee();
   return o ? { x: o.pos.x, y: o.pos.y } : { x: width * 0.6, y: height * 0.8 };
 });
-await aller(oasis.x - 20, oasis.y - 10, 2800);
-await attendre(300);
+await aller(oasis.x - 20, oasis.y - 8);
+await legende("L'ancienne piste", "les marchands la suivent (follow) ; sur la piste, la caravane boit moins");
+await aller(W - 8, H * 0.45);
 
-// ----- sortie vers l'étape 2 -----
-await legende("Puis vers la sortie, sur l'ancienne piste (follow)");
-await aller(largeur - 10, hauteur * 0.45, 2500);
-await attendre(300);
-
-// ----- 30–40 s : étape 2, gorge en file, chacals et torche -----
-const d2 = await page.evaluate(() => ({ ...game.depart }));
-souris = { x: d2.x, y: d2.y };
-await page.mouse.move(d2.x, d2.y);
-await legende("Étape 2 : la file passe la gorge (avoid du cours)");
+// ----- Étape 2 -----
+await page.waitForFunction(() => game.etape === 2);
+await legende("Étape 2 : la gorge", "en file, la caravane passe entre les rochers grâce à avoid");
 await page.keyboard.press("l");
-await aller(largeur * 0.4, hauteur / 2, 1000);
-await aller(largeur * 0.72, hauteur / 2, 2600);
-await legende("Chacals : pursue du plus isolé — la torche les fait fuir (flee)");
-// Un chacal approche : la torche est allumée brièvement (jauge limitée)
+await aller(W * 0.4, H / 2);
+await aller(W * 0.7, H / 2);
+await legende("Les chacals", "pursue du dromadaire le plus isolé ; la torche les fait fuir (flee)");
 await page.evaluate(() => {
   const j = game.chacals[0];
-  if (j) j.pos.set(game.guide.pos.x + 90, game.guide.pos.y + 70);
+  if (j) j.pos.set(game.guide.pos.x + 110, game.guide.pos.y + 80);
+  game.torcheDemandee = true; // torche allumée (clic maintenu)
 });
-await page.mouse.down();
-await aller(largeur * 0.78, hauteur * 0.52, 1300);
-await page.mouse.up();
-await aller(largeur - 10, hauteur * 0.5, 1300);
-await attendre(300);
+await aller(W * 0.8, H * 0.56);
+await page.evaluate(() => (game.torcheDemandee = false));
+await aller(W - 8, H * 0.5);
 
-// ----- 40–52 s : étape 3, nuit et tempête, en V -----
-const d3 = await page.evaluate(() => ({ ...game.depart }));
-souris = { x: d3.x, y: d3.y };
-await page.mouse.move(d3.x, d3.y);
-await legende("Étape 3, la nuit : la tempête égare moins en V");
+// ----- Étape 3 -----
+await page.waitForFunction(() => game.etape === 3);
+await legende("Étape 3 : nuit et tempête", "en formation V, la tempête égare trois fois moins de dromadaires");
 await page.keyboard.press("v");
 await page.evaluate(() => {
   const t = game.stage.tempete;
-  if (t) t.pos.set(width * 0.42, height * 0.4); // la tempête entre dans le champ de la caméra
+  if (t) t.pos.set(width * 0.42, height * 0.38);
 });
-await aller(largeur * 0.45, hauteur * 0.5, 3200);
-await page.mouse.down();
-await aller(largeur * 0.62, hauteur * 0.5, 1200);
-await page.mouse.up();
-
-// ----- 52–60 s : arrivée, mot OASIS en textToPoints -----
-await legende("Arrivée : arrive sur les points de textToPoints(« OASIS »)");
+await aller(W * 0.48, H * 0.52);
+await legende("Arrivée", "arrive de chaque point lumineux sur textToPoints(« OASIS »)");
 const finale = await page.evaluate(() => ({ x: game.stage.oasisFinale.pos.x, y: game.stage.oasisFinale.pos.y }));
-await aller(finale.x - 10, finale.y, 2300);
+await aller(finale.x - 10, finale.y);
 await attendre(1500);
-await legende(""); // le jeu affiche lui-même « Arrivée à l'oasis ! » et le score
-await attendre(3500);
+await legende(null);
+await page.evaluate(() => window.__finMusique(3));
+await attendre(3300);
 
-// Arrêt de l'enregistrement et téléchargement du fichier
+// ---------- Arrêt et récupération du fichier ----------
 const telechargement = page.waitForEvent("download");
 await page.evaluate(async () => {
   await new Promise((r) => {
@@ -174,7 +317,33 @@ await page.evaluate(async () => {
 });
 const fichier = await telechargement;
 await fichier.saveAs(SORTIE);
-const etat = await page.evaluate(() => ({ etat: game.etat, camels: game.camels.length }));
-process.stdout.write(`Vidéo enregistrée : ${path.relative(ROOT, SORTIE)} (fin de partie : ${etat.etat}, ${etat.camels} dromadaires)\n`);
+const duree = (Date.now() - debutEnregistrement) / 1000;
+const fin = await page.evaluate(() => ({ etat: game.etat, camels: game.camels.length, depart: game.nbCamelsDepart }));
 await navigateur.close();
 if (serveur) serveur.close();
+
+// ---------- Description YouTube, avec les moments clés minutés ----------
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const description = `La Dernière Caravane — jeu de steering behaviors en p5.js (Master 2 MIAGE IA2, cours de Michel Buffa)
+
+Je guide une caravane de dromadaires de Marrakech jusqu'à une oasis lointaine. Je ne contrôle que le guide, à la souris : toute la caravane réagit avec les comportements de Craig Reynolds (GDC 1999) vus en cours.
+
+Ce que montre la vidéo :
+${chapitres.map((c) => `${mmss(c.t)} ${c.titre} — ${c.texte}`).join("\n")}
+
+Comportements utilisés : seek, arrive, flee, pursue, evade, wander, follow (ancienne piste), avoid (rochers et gorge), separate, align, cohesion (volée d'oiseaux), boundaries, suivi de leader non naïf, file, formation en V, textToPoints.
+
+Commandes : souris (guide), clic maintenu (torche), N / L / V (formations), D (debug), P (pause), R (recommencer), M (son).
+
+Jouer au jeu : (lien GitHub Pages à ajouter)
+Code source : (lien du dépôt GitHub à ajouter)
+
+Musique et bruitages : composés par programme avec la Web Audio API du navigateur (aucun fichier audio, aucun droit d'auteur).
+Vidéo : partie jouée automatiquement par un script (tools/video.mjs) et filmée depuis le jeu.
+`;
+writeFileSync(path.join(DOSSIER, "description-youtube.txt"), description, "utf8");
+
+process.stdout.write(
+  `Vidéo enregistrée : ${path.relative(ROOT, SORTIE)} (≈ ${duree.toFixed(1)} s ; fin : ${fin.etat}, ${fin.camels}/${fin.depart} dromadaires)\n` +
+    `Description : ${path.relative(ROOT, path.join(DOSSIER, "description-youtube.txt"))}\n`
+);

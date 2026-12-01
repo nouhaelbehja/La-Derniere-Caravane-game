@@ -34,6 +34,9 @@ JavaScript, HTML, CSS et p5.js.
 ## Exécution
 Pour lancer le jeu, ouvrir le dossier avec l'extension Live Server de VS Code, ou lancer `npm run serve` avec Node.js puis aller sur http://localhost:8765/.
 
+## Assistant IA utilisé
+Claude Code (modèle Claude Opus 5.5), dans VS Code.
+
 ## MON EXPÉRIENCE
 C'était amusant de faire ce projet. J'ai pris beaucoup de temps pour régler le problème du suivi des dromadaires : c'est mieux qu'avant, mais je travaille encore sur ce point.
 

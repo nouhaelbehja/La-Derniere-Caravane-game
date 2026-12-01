@@ -575,7 +575,8 @@ class Game {
 
     this.dessinerAmbiance();
     // La tempête est dessinée après l'obscurité : visible même la nuit
-    if (this.stage.tempete) this.stage.tempete.show();
+    // (sauf à la victoire : elle cachait le mot OASIS)
+    if (this.stage.tempete && this.etat !== Game.ETATS.WON) this.stage.tempete.show();
     const nuit = this.stage.ambiance === "nuit";
     for (const b of this.oiseaux) b.show(nuit);
     // L'oasis finale brille dans la nuit : on la redessine par-dessus l'obscurité

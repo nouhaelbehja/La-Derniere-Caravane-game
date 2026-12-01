@@ -313,3 +313,13 @@ Ce fichier transmet le contexte du projet d'un assistant IA à un autre (Claude,
 - Trace : `traces/tache-16/ratés/` (troupeau resté à 273 px du guide après un virage, avant le rappel).
 - Résultats des tests : `npm run verify -- --tache 16` passe (tâches 1 à 11 et 14 à 16), pire cas 59.6 FPS en headless.
 - Prochaines étapes : URGENT, rendu aujourd'hui. Publication (URL du dépôt et accord), README et vidéo par l'étudiant.
+
+### Passation #17 — 2026-12-01
+- Assistant sortant : Claude Code (extension VS Code), modèle Claude Opus 5.5 (`claude-opus-5-5`).
+- Demande de l'étudiant : générer la vidéo YouTube.
+- Travail effectué :
+  - `tools/video.mjs` (`npm run video`) : partie jouée automatiquement selon le plan de CHECKLIST_RENDU.md, légendes dans le canvas, image filmée par MediaRecorder (canvas.captureStream), sans son.
+  - Sortie : `video/la-derniere-caravane.webm`, 48.3 s, 1280×720. Le dossier `video/` est ignoré par Git.
+  - Jeu : la tempête n'est plus dessinée sur l'écran de victoire, où elle cachait le mot OASIS.
+- Résultats des tests : `npm run verify -- --tache 16` passe.
+- Prochaines étapes : l'étudiant met la vidéo sur YouTube, crée le dépôt GitHub (push et Pages avec son accord) et écrit le README.
